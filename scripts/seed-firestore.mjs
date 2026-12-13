@@ -99,10 +99,10 @@ const dbBase = `projects/${projectId}/databases/(default)/documents`;
 const addDocs = (collection, items, idKey, transform) => {
   for (const raw of items || []) {
     const doc = transform ? transform(raw) : raw;
-    const docId = String(doc[idKey]);
+    const docId = String(doc[idKey]).replace(/\//g, '_');
     writes.push({
       update: {
-        name: `${dbBase}/${collection}/${encodeURIComponent(docId)}`,
+        name: `${dbBase}/${collection}/${docId}`,
         fields: buildFields(doc),
       },
     });
