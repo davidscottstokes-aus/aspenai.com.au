@@ -3,6 +3,12 @@
   "name": "aspenai-com-au",
   "main": "worker.js",
   "compatibility_date": "2026-12-13",
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "destination_address": "david.scott.stokes@gmail.com"
+    }
+  ],
   "observability": {
     "enabled": true,
     "logs": {

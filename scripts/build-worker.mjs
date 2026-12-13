@@ -7,6 +7,7 @@ const readPub = (rel) => fs.readFileSync(path.join(root, 'public', rel), 'utf8')
 const css = readPub('css/theme.css');
 const academyHtml = readPub('academy.html');
 const academyJs = readPub('js/academy.js');
+const contactJs = readPub('js/contact.js');
 const logoPngB64 = fs.readFileSync(path.join(root, 'public', 'logo.png')).toString('base64');
 
 const workerCode = `/**
@@ -19,6 +20,8 @@ const workerCode = `/**
  *   /terms                  Terms of Service (alias: /terms-of-service)
  *   /css/theme.css          Aspen AI light theme
  *   /js/academy.js          AI Academy Portal Firebase client module
+ *   /js/contact.js          Homepage contact form client script
+ *   /api/contact            POST contact form -> Cloudflare Email Service
  *   /logo.png               Official Aspen AI OAuth PNG logo (120x120)
  *   /logo.svg               Legacy SVG fallback
  *   /robots.txt             robots.txt
@@ -31,6 +34,7 @@ const LOGO_PNG = Uint8Array.from(atob(LOGO_PNG_B64), (c) => c.charCodeAt(0));
 const CSS = ${JSON.stringify(css)};
 const ACADEMY_HTML = ${JSON.stringify(academyHtml)};
 const ACADEMY_JS = ${JSON.stringify(academyJs)};
+const CONTACT_JS = ${JSON.stringify(contactJs)};
 
 const LOGO_SVG = \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Aspen AI">
 <rect width="200" height="200" fill="#FFFFFF"/>
@@ -150,7 +154,7 @@ const HOME_BODY = ${JSON.stringify(
 <a href="/academy" class="ai_academy-btn ai_academy-btn--primary">Open AI Academy Portal</a>
 <a href="/privacy" class="ai_academy-btn ai_academy-btn--secondary">Privacy Policy</a>
 <a href="/terms" class="ai_academy-btn ai_academy-btn--secondary">Terms of Service</a>
-<a href="mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Advisory%20Enquiry" class="ai_academy-btn ai_academy-btn--secondary">Contact Aspen AI</a>
+<a href="#contact-aspen-ai" id="contact-cta-btn" class="ai_academy-btn ai_academy-btn--secondary">Contact Aspen AI</a>
 </div>
 </section>
 
@@ -194,6 +198,45 @@ const HOME_BODY = ${JSON.stringify(
 </div>
 </div>
 </section>
+
+<section id="contact-aspen-ai" class="ai_academy-card ai_academy-card--accent-top" style="margin-bottom: 24px;" tabindex="-1">
+<div class="ai_academy-card__header">
+<div>
+<h2 class="ai_academy-card__title">Contact Aspen AI</h2>
+<div class="ai_academy-card__meta">Share your contact details and what you want to achieve — sent directly to David Scott Stokes</div>
+</div>
+</div>
+<form id="aspen-contact-form" novalidate>
+<div class="ai_academy-form-row">
+<div class="academy-form-group">
+<label for="contact-name">Your Name <span aria-hidden="true">*</span></label>
+<input id="contact-name" name="name" type="text" class="ai_academy-input" maxlength="120" required autocomplete="name" placeholder="Jane Citizen" />
+</div>
+<div class="academy-form-group">
+<label for="contact-email">Email Address <span aria-hidden="true">*</span></label>
+<input id="contact-email" name="email" type="email" class="ai_academy-input" maxlength="160" required autocomplete="email" placeholder="jane@company.com.au" />
+</div>
+</div>
+<div class="academy-form-group">
+<label for="contact-org">Phone or Organisation (optional)</label>
+<input id="contact-org" name="organization" type="text" class="ai_academy-input" maxlength="160" autocomplete="organization" placeholder="Company name or phone number" />
+</div>
+<div class="academy-form-group">
+<label for="contact-goal">What is your goal? <span aria-hidden="true">*</span></label>
+<textarea id="contact-goal" name="goal" rows="4" class="ai_academy-input" maxlength="3000" required placeholder="Tell us about the workflow you want to automate, AI Academy training, or advisory question..."></textarea>
+</div>
+<div class="ai_academy-hp" aria-hidden="true">
+<label for="contact-website">Website</label>
+<input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+</div>
+<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+<button id="contact-submit-btn" type="submit" class="ai_academy-btn ai_academy-btn--primary">Send Message</button>
+<span style="font-size: 0.875rem; color: var(--ai_academy-text-secondary);">Or email <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a> directly.</span>
+</div>
+<div id="contact-status" class="academy-alert" role="status" aria-live="polite" hidden></div>
+</form>
+</section>
+<script src="/js/contact.js" defer></script>
 
 <section class="ai_academy-card">
 <div class="ai_academy-card__header">
@@ -302,9 +345,148 @@ const HTML_HEADERS = {
   "X-Frame-Options": "SAMEORIGIN",
 };
 
+const JSON_HEADERS = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+
+const CONTACT_RECIPIENT = { email: "david.scott.stokes@gmail.com", name: "David Scott Stokes" };
+const CONTACT_SENDER = { email: "contact@aspenai.com.au", name: "Aspen AI Website" };
+
+function jsonResponse(body, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...JSON_HEADERS, ...extraHeaders },
+  });
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function cleanSingleLine(value, maxLen) {
+  return String(value || "").replace(/[\\r\\n\\t<>]/g, " ").replace(/\\s+/g, " ").trim().slice(0, maxLen);
+}
+
+async function handleContactRequest(request, env, method) {
+  if (method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: { Allow: "POST, OPTIONS", "Cache-Control": "no-store" },
+    });
+  }
+  if (method !== "POST") {
+    return jsonResponse({ error: "Method Not Allowed" }, 405, { Allow: "POST, OPTIONS" });
+  }
+
+  let payload;
+  try {
+    payload = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid request payload." }, 400);
+  }
+
+  if (!payload || typeof payload !== "object") {
+    return jsonResponse({ error: "Invalid contact payload." }, 400);
+  }
+
+  const honeypot = String(payload.website || "").trim();
+  if (honeypot) {
+    return jsonResponse({ ok: true, message: "Thank you — your message has been sent." }, 200);
+  }
+
+  const name = cleanSingleLine(payload.name, 120);
+  const email = cleanSingleLine(payload.email, 160);
+  const organization = cleanSingleLine(payload.organization, 160);
+  const goal = String(payload.goal || "").trim().slice(0, 3000);
+
+  if (name.length < 2) {
+    return jsonResponse({ error: "Please enter your name." }, 400);
+  }
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return jsonResponse({ error: "Please enter a valid email address." }, 400);
+  }
+  if (goal.length < 5) {
+    return jsonResponse({ error: "Please describe your goal before sending." }, 400);
+  }
+
+  if (!env || !env.EMAIL || typeof env.EMAIL.send !== "function") {
+    console.error("Missing EMAIL send_email binding on worker env.");
+    return jsonResponse({ error: "Contact form delivery is temporarily unavailable. Please email david.scott.stokes@aspenai.com.au." }, 503);
+  }
+
+  const submittedAt = new Date().toISOString();
+  const subjectSuffix = organization ? \` (\${organization})\` : "";
+  const subject = \`[Aspen AI Enquiry] \${name}\${subjectSuffix}\`.slice(0, 140);
+  const textLines = [
+    "New enquiry submitted via aspenai.com.au",
+    "",
+    \`Name: \${name}\`,
+    \`Email: \${email}\`,
+    organization ? \`Phone / Organisation: \${organization}\` : null,
+    \`Submitted (UTC): \${submittedAt}\`,
+    "",
+    "Visitor Goal:",
+    goal,
+  ].filter((line) => line !== null);
+
+  const html = \`<!DOCTYPE html>
+<html lang="en">
+<body style="font-family: Segoe UI, Arial, sans-serif; color: #1C252C; background: #F4F6F9; padding: 20px;">
+  <div style="max-width: 600px; margin: 0 auto; background: #FFFFFF; border: 1px solid #D8E0E8; border-top: 4px solid #0072AC; border-radius: 8px; padding: 24px;">
+    <h2 style="margin: 0 0 8px; color: #003A5D;">New Enquiry — Aspen AI</h2>
+    <p style="margin: 0 0 18px; color: #4E5D6C; font-size: 14px;">Submitted from the contact form on aspenai.com.au</p>
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 14px;">
+      <tr><td style="padding: 6px 0; font-weight: 600; width: 170px; color: #4E5D6C;">Name</td><td style="padding: 6px 0;">\${escapeHtml(name)}</td></tr>
+      <tr><td style="padding: 6px 0; font-weight: 600; color: #4E5D6C;">Email</td><td style="padding: 6px 0;"><a href="mailto:\${escapeHtml(email)}">\${escapeHtml(email)}</a></td></tr>
+      \${organization ? \`<tr><td style="padding: 6px 0; font-weight: 600; color: #4E5D6C;">Phone / Organisation</td><td style="padding: 6px 0;">\${escapeHtml(organization)}</td></tr>\` : ""}
+      <tr><td style="padding: 6px 0; font-weight: 600; color: #4E5D6C;">Submitted (UTC)</td><td style="padding: 6px 0;">\${escapeHtml(submittedAt)}</td></tr>
+    </table>
+    <div style="background: #F4F6F9; border: 1px solid #D8E0E8; border-radius: 6px; padding: 14px;">
+      <div style="font-weight: 600; font-size: 13px; color: #003A5D; margin-bottom: 6px;">Visitor Goal</div>
+      <div style="white-space: pre-wrap; font-size: 14px; line-height: 1.5;">\${escapeHtml(goal)}</div>
+    </div>
+  </div>
+</body>
+</html>\`;
+
+  try {
+    const result = await env.EMAIL.send({
+      from: CONTACT_SENDER,
+      to: CONTACT_RECIPIENT,
+      replyTo: { email, name },
+      subject,
+      text: textLines.join("\\n"),
+      html,
+    });
+    return jsonResponse({
+      ok: true,
+      messageId: result?.messageId || null,
+      message: "Thank you — your message has been sent to David at Aspen AI.",
+    });
+  } catch (error) {
+    console.error("Failed to send contact email", error?.code, error?.message || error);
+    return jsonResponse({ error: "Unable to send your message right now. Please email david.scott.stokes@aspenai.com.au directly." }, 502);
+  }
+}
+
 const handler = {
-  async fetch(request) {
+  async fetch(request, env) {
     const method = request.method.toUpperCase();
+    const url = new URL(request.url);
+    let path = url.pathname;
+    if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+
+    if (path === "/api/contact") {
+      return handleContactRequest(request, env, method);
+    }
+
     if (method !== "GET" && method !== "HEAD") {
       return new Response("Method Not Allowed", {
         status: 405,
@@ -312,9 +494,6 @@ const handler = {
       });
     }
 
-    const url = new URL(request.url);
-    let path = url.pathname;
-    if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
     if (ALIASES[path]) path = ALIASES[path];
 
     if (path === "/robots.txt") {
@@ -347,6 +526,13 @@ const handler = {
 
     if (path === "/js/academy.js") {
       return new Response(method === "HEAD" ? null : ACADEMY_JS, {
+        status: 200,
+        headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=300" },
+      });
+    }
+
+    if (path === "/js/contact.js") {
+      return new Response(method === "HEAD" ? null : CONTACT_JS, {
         status: 200,
         headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=300" },
       });

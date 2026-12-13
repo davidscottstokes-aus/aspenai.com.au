@@ -39,7 +39,7 @@
 <a href="/academy" class="ai_academy-btn ai_academy-btn--primary">Open AI Academy Portal</a>
 <a href="/privacy" class="ai_academy-btn ai_academy-btn--secondary">Privacy Policy</a>
 <a href="/terms" class="ai_academy-btn ai_academy-btn--secondary">Terms of Service</a>
-<a href="mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Advisory%20Enquiry" class="ai_academy-btn ai_academy-btn--secondary">Contact Aspen AI</a>
+<a href="#contact-aspen-ai" id="contact-cta-btn" class="ai_academy-btn ai_academy-btn--secondary">Contact Aspen AI</a>
 </div>
 </section>
 
@@ -83,6 +83,45 @@
 </div>
 </div>
 </section>
+
+<section id="contact-aspen-ai" class="ai_academy-card ai_academy-card--accent-top" style="margin-bottom: 24px;" tabindex="-1">
+<div class="ai_academy-card__header">
+<div>
+<h2 class="ai_academy-card__title">Contact Aspen AI</h2>
+<div class="ai_academy-card__meta">Share your contact details and what you want to achieve — sent directly to David Scott Stokes</div>
+</div>
+</div>
+<form id="aspen-contact-form" novalidate>
+<div class="ai_academy-form-row">
+<div class="academy-form-group">
+<label for="contact-name">Your Name <span aria-hidden="true">*</span></label>
+<input id="contact-name" name="name" type="text" class="ai_academy-input" maxlength="120" required autocomplete="name" placeholder="Jane Citizen" />
+</div>
+<div class="academy-form-group">
+<label for="contact-email">Email Address <span aria-hidden="true">*</span></label>
+<input id="contact-email" name="email" type="email" class="ai_academy-input" maxlength="160" required autocomplete="email" placeholder="jane@company.com.au" />
+</div>
+</div>
+<div class="academy-form-group">
+<label for="contact-org">Phone or Organisation (optional)</label>
+<input id="contact-org" name="organization" type="text" class="ai_academy-input" maxlength="160" autocomplete="organization" placeholder="Company name or phone number" />
+</div>
+<div class="academy-form-group">
+<label for="contact-goal">What is your goal? <span aria-hidden="true">*</span></label>
+<textarea id="contact-goal" name="goal" rows="4" class="ai_academy-input" maxlength="3000" required placeholder="Tell us about the workflow you want to automate, AI Academy training, or advisory question..."></textarea>
+</div>
+<div class="ai_academy-hp" aria-hidden="true">
+<label for="contact-website">Website</label>
+<input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+</div>
+<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+<button id="contact-submit-btn" type="submit" class="ai_academy-btn ai_academy-btn--primary">Send Message</button>
+<span style="font-size: 0.875rem; color: var(--ai_academy-text-secondary);">Or email <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a> directly.</span>
+</div>
+<div id="contact-status" class="academy-alert" role="status" aria-live="polite" hidden></div>
+</form>
+</section>
+<script src="/js/contact.js" defer></script>
 
 <section class="ai_academy-card">
 <div class="ai_academy-card__header">
