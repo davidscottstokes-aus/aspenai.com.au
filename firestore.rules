@@ -12,9 +12,28 @@ service cloud.firestore {
       return request.auth.token.email.lower();
     }
 
-    function isEnrolled() {
+    function hasEmailDomain() {
+      return userEmail().split('@').size() == 2;
+    }
+
+    function userDomain() {
+      return userEmail().split('@')[1];
+    }
+
+    function isDirectEnrolled() {
       return isSignedIn()
         && exists(/databases/$(database)/documents/enrollment_emails/$(userEmail()));
+    }
+
+    function hasApprovedDomain() {
+      return isSignedIn()
+        && hasEmailDomain()
+        && exists(/databases/$(database)/documents/enrollment_domains/$(userDomain()))
+        && get(/databases/$(database)/documents/enrollment_domains/$(userDomain())).data.enabled == true;
+    }
+
+    function isEnrolled() {
+      return isDirectEnrolled() || hasApprovedDomain();
     }
 
     function enrollmentProfile() {
@@ -22,12 +41,17 @@ service cloud.firestore {
     }
 
     function isFacilitator() {
-      return isEnrolled()
+      return isDirectEnrolled()
         && ('FACILITATOR' in enrollmentProfile().roles || 'ADMIN' in enrollmentProfile().roles);
     }
 
     match /enrollment_emails/{email} {
       allow read: if isSignedIn() && (userEmail() == email || isFacilitator());
+      allow write: if isFacilitator();
+    }
+
+    match /enrollment_domains/{domain} {
+      allow read: if isSignedIn() && ((hasEmailDomain() && userDomain() == domain) || isFacilitator());
       allow write: if isFacilitator();
     }
 
@@ -70,11 +94,12 @@ service cloud.firestore {
       allow read: if isEnrolled()
         && (isFacilitator()
           || resource.data.user_email == userEmail()
-          || resource.data.enrollment_id in enrollmentProfile().enrollment_ids);
+          || (isDirectEnrolled() && resource.data.enrollment_id in enrollmentProfile().enrollment_ids));
       allow create: if isEnrolled()
         && request.resource.data.user_email == userEmail()
-        && (request.resource.data.enrollment_id in enrollmentProfile().enrollment_ids
-          || isFacilitator());
+        && (isFacilitator()
+          || (isDirectEnrolled() && request.resource.data.enrollment_id in enrollmentProfile().enrollment_ids)
+          || (hasApprovedDomain() && request.resource.data.enrollment_id == ('DOM-' + userDomain())));
       allow update, delete: if isFacilitator();
     }
 

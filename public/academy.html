@@ -38,11 +38,19 @@
 <section id="auth-card" class="ai_academy-card ai_academy-card--accent-top">
 <span class="ai_academy-badge ai_academy-badge--info">Firebase Authentication &middot; Enrolled Cohort Access</span>
 <h2>Sign in to the AI Academy Portal</h2>
-<p>Sign in with your enrolled Google account to access the 9 Consulting Skills matrix, the 20 Scribe Pro case workflows, the 3-Phase Diagnostic Sandbox, and cohort telemetry stored in Cloud Firestore (<code>ai-academy-b56b5</code>).</p>
+<p>Sign in with your enrolled Google account (including Google Workspace custom domains like <code>name@company.com.au</code>), or request a passwordless sign-in link for any approved work email.</p>
 <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px;">
 <button id="btn-google-signin" type="button" class="ai_academy-btn ai_academy-btn--primary">Sign in with Google</button>
 <a class="ai_academy-btn ai_academy-btn--secondary" href="/privacy">Privacy Policy</a>
 <a class="ai_academy-btn ai_academy-btn--secondary" href="/terms">Terms of Service</a>
+</div>
+<div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--ai_academy-border);">
+<label for="email-link-input" style="display:block;font-weight:600;font-size:0.9rem;margin-bottom:8px;">Non-Google / Bespoke Work Email Sign-In Link (<code>@company.com.au</code>)</label>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+<input id="email-link-input" type="email" class="ai_academy-input" style="max-width:340px;" placeholder="m.vance@company.com.au" autocomplete="email" />
+<button id="btn-email-link-signin" type="button" class="ai_academy-btn ai_academy-btn--secondary">Send One-Click Sign-In Link</button>
+</div>
+<div id="email-link-status" class="academy-alert" style="display:none;margin-top:10px;"></div>
 </div>
 <div id="auth-error" class="academy-alert academy-alert--error" style="display:none;"></div>
 </section>
@@ -274,6 +282,62 @@
 </thead>
 <tbody id="enrollments-tbody"></tbody>
 </table>
+</div>
+
+<div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--ai_academy-border);">
+<div class="ai_academy-card__header" style="margin-bottom:12px;">
+<div>
+<h3 class="ai_academy-card__title" style="margin:0;">Approved Corporate Domains (Allow Anyone <code>@company.com.au</code>)</h3>
+<div class="ai_academy-card__meta">Approve an entire domain (for example <code>company.com.au</code>) so anyone from that client can sign in via Google Workspace or Email Link without pre-listing every address.</div>
+</div>
+<span id="domains-active-count" class="ai_academy-badge ai_academy-badge--info">0 domains approved</span>
+</div>
+
+<div style="background:var(--ai_academy-bg-subtle);border:1px solid var(--ai_academy-border);border-radius:var(--ai_academy-radius-btn);padding:16px;margin-bottom:16px;">
+<div class="ai_academy-form-row">
+<div class="academy-form-group">
+<label for="domain-name-input">Email Domain (e.g. <code>company.com.au</code> or <code>@company.com.au</code>)</label>
+<input id="domain-name-input" type="text" class="ai_academy-input" placeholder="company.com.au" />
+</div>
+<div class="academy-form-group">
+<label for="domain-label-input">Client / Organisation Name</label>
+<input id="domain-label-input" type="text" class="ai_academy-input" placeholder="Harbourline Home & Hardware" />
+</div>
+</div>
+<div class="ai_academy-form-row">
+<div class="academy-form-group">
+<label for="domain-client-type">Default Track for This Domain</label>
+<select id="domain-client-type" class="ai_academy-input">
+<option value="TYPE_2_SANDBOX">Type 2 — Guided Sandbox (Classroom)</option>
+<option value="TYPE_3_DIY">Type 3 — DIY Client (Skills &amp; Samples ZIP)</option>
+</select>
+</div>
+<div class="academy-form-group" style="display:flex;align-items:flex-end;padding-bottom:6px;">
+<label class="ai_academy-checkbox-label">
+<input id="domain-diy-zip" type="checkbox" />
+<span>Enable Type 3 DIY ZIP download for this domain</span>
+</label>
+</div>
+</div>
+<button id="btn-save-domain" type="button" class="ai_academy-btn ai_academy-btn--primary">Approve Domain</button>
+<div id="domain-alert" class="academy-alert" style="display:none;"></div>
+</div>
+
+<div class="ai_academy-table-wrap">
+<table class="ai_academy-table">
+<thead>
+<tr>
+<th>Domain</th>
+<th>Organisation</th>
+<th>Cohort</th>
+<th>Default Track</th>
+<th>Sign-In Allowed</th>
+<th>Type 3 DIY ZIP</th>
+</tr>
+</thead>
+<tbody id="domains-tbody"></tbody>
+</table>
+</div>
 </div>
 </section>
 </div>

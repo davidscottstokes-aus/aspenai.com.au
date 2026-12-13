@@ -730,15 +730,35 @@ async function handleDiyZipRequest(request, method) {
 
   const fsUrl = \`https://firestore.googleapis.com/v1/projects/\${FIREBASE_PROJECT_ID}/databases/(default)/documents/enrollment_emails/\${encodeURIComponent(email)}\`;
   const fsRes = await fetch(fsUrl, { headers: { Authorization: \`Bearer \${idToken}\` } });
-  if (!fsRes.ok) {
-    return jsonResponse({ error: "Your Google account is not enrolled in the AI Academy portal." }, 403);
+
+  let diyEnabled = false;
+  let isFac = false;
+  let isEnrolledAccount = false;
+
+  if (fsRes.ok) {
+    isEnrolledAccount = true;
+    const profileDoc = await fsRes.json();
+    const fields = profileDoc?.fields || {};
+    diyEnabled = Boolean(fields.diy_zip_enabled?.booleanValue);
+    const roles = (fields.roles?.arrayValue?.values || []).map((v) => v.stringValue);
+    isFac = roles.includes("FACILITATOR") || roles.includes("ADMIN");
+  } else if (email.includes("@")) {
+    const domain = email.split("@")[1];
+    const domUrl = \`https://firestore.googleapis.com/v1/projects/\${FIREBASE_PROJECT_ID}/databases/(default)/documents/enrollment_domains/\${encodeURIComponent(domain)}\`;
+    const domRes = await fetch(domUrl, { headers: { Authorization: \`Bearer \${idToken}\` } });
+    if (domRes.ok) {
+      const domDoc = await domRes.json();
+      const domFields = domDoc?.fields || {};
+      if (domFields.enabled?.booleanValue !== false) {
+        isEnrolledAccount = true;
+        diyEnabled = Boolean(domFields.diy_zip_enabled?.booleanValue);
+      }
+    }
   }
 
-  const profileDoc = await fsRes.json();
-  const fields = profileDoc?.fields || {};
-  const diyEnabled = Boolean(fields.diy_zip_enabled?.booleanValue);
-  const roles = (fields.roles?.arrayValue?.values || []).map((v) => v.stringValue);
-  const isFac = roles.includes("FACILITATOR") || roles.includes("ADMIN");
+  if (!isEnrolledAccount) {
+    return jsonResponse({ error: "Your account or email domain is not currently enrolled in the AI Academy portal." }, 403);
+  }
 
   if (!diyEnabled && !isFac) {
     return jsonResponse({

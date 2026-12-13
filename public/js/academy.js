@@ -3,6 +3,9 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  sendSignInLinkToEmail,
+  isSignInWithEmailLink,
+  signInWithEmailLink,
   signOut,
   onAuthStateChanged,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
@@ -44,9 +47,12 @@ const STATE = {
   progress: [],
   enrollments: [],
   emailProfiles: [],
+  domains: [],
   facilitatorSkill: null,
   config: {},
 };
+
+const EMAIL_LINK_STORAGE_KEY = "aspen_academy_email_signin";
 
 const $ = (id) => document.getElementById(id);
 
@@ -148,9 +154,10 @@ async function loadPortalData(profile) {
     .sort((a, b) => String(b.last_assessed_at).localeCompare(String(a.last_assessed_at)));
 
   if (isFacilitator) {
-    const [enrSnap, emailSnap, facSkillSnap] = await Promise.all([
+    const [enrSnap, emailSnap, domSnap, facSkillSnap] = await Promise.all([
       getDocs(collection(db, "enrollments")),
       getDocs(collection(db, "enrollment_emails")),
+      getDocs(collection(db, "enrollment_domains")),
       getDocs(collection(db, "facilitator_skills")),
     ]);
     STATE.enrollments = enrSnap.docs
@@ -159,10 +166,14 @@ async function loadPortalData(profile) {
     STATE.emailProfiles = emailSnap.docs
       .map((d) => d.data())
       .sort((a, b) => String(a.email).localeCompare(String(b.email)));
+    STATE.domains = domSnap.docs
+      .map((d) => d.data())
+      .sort((a, b) => String(a.domain).localeCompare(String(b.domain)));
     STATE.facilitatorSkill = facSkillSnap.docs[0]?.data() || null;
   } else {
     STATE.enrollments = [];
     STATE.emailProfiles = [];
+    STATE.domains = [];
     STATE.facilitatorSkill = null;
   }
 
@@ -589,6 +600,44 @@ function renderFacilitator() {
       `;
       })
       .join("");
+
+    const domainsActiveCount = STATE.domains.filter((d) => d.enabled !== false).length;
+    const domCountEl = $("domains-active-count");
+    if (domCountEl) {
+      domCountEl.textContent = `${domainsActiveCount} domain${domainsActiveCount === 1 ? "" : "s"} approved`;
+    }
+    const domTbody = $("domains-tbody");
+    if (domTbody) {
+      domTbody.innerHTML = STATE.domains.length
+        ? STATE.domains
+            .map((d) => {
+              const active = d.enabled !== false;
+              const diy = Boolean(d.diy_zip_enabled);
+              const track = diy || d.client_type === "TYPE_3_DIY" ? "Type 3 DIY" : "Type 2 Sandbox";
+              return `
+              <tr>
+                <td><strong>@${escapeHtml(d.domain)}</strong></td>
+                <td>${escapeHtml(d.organization_name || d.domain)}</td>
+                <td>${escapeHtml(d.cohort_code || "BAY-2026-C1")}</td>
+                <td><span class="ai_academy-badge ai_academy-badge--info">${escapeHtml(track)}</span></td>
+                <td>
+                  <label class="ai_academy-checkbox-label">
+                    <input type="checkbox" class="domain-enabled-checkbox" data-domain="${escapeHtml(d.domain)}" ${active ? "checked" : ""} />
+                    <span>${active ? "Allowed" : "Paused"}</span>
+                  </label>
+                </td>
+                <td>
+                  <label class="ai_academy-checkbox-label">
+                    <input type="checkbox" class="domain-diy-checkbox" data-domain="${escapeHtml(d.domain)}" ${diy ? "checked" : ""} />
+                    <span>${diy ? "ZIP Ready" : "Enable DIY"}</span>
+                  </label>
+                </td>
+              </tr>
+            `;
+            })
+            .join("")
+        : `<tr><td colspan="6" style="color:var(--ai_academy-text-secondary);">No corporate domains approved yet. Add one above (e.g. <code>company.com.au</code>).</td></tr>`;
+    }
   } else {
     facPanels.style.display = "none";
   }
@@ -822,6 +871,170 @@ async function downloadDiyPackZip() {
   }
 }
 
+function normalizeDomainInput(raw) {
+  let clean = String(raw || "").trim().toLowerCase();
+  if (clean.includes("@")) clean = clean.split("@").pop() || "";
+  clean = clean.replace(/^https?:\/\//, "").replace(/\/.*$/, "").trim();
+  return clean;
+}
+
+async function saveApprovedDomain() {
+  const alertEl = $("domain-alert");
+  const domainRaw = $("domain-name-input")?.value || "";
+  const domain = normalizeDomainInput(domainRaw);
+  const orgName = ($("domain-label-input")?.value || "").trim() || domain;
+  const clientType = $("domain-client-type")?.value || "TYPE_2_SANDBOX";
+  const diyChecked = Boolean($("domain-diy-zip")?.checked || clientType === "TYPE_3_DIY");
+
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) {
+    alertEl.style.display = "block";
+    alertEl.className = "academy-alert academy-alert--error";
+    alertEl.textContent = "Enter a valid domain such as company.com.au or @harbourline.com.au.";
+    return;
+  }
+
+  const btn = $("btn-save-domain");
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Saving Domain...";
+
+  try {
+    const docData = {
+      domain,
+      organization_name: orgName,
+      cohort_code: STATE.profile?.cohort_code || "BAY-2026-C1",
+      client_type: diyChecked ? "TYPE_3_DIY" : clientType,
+      diy_zip_enabled: diyChecked,
+      enabled: true,
+      approved_by: STATE.profile?.email || "facilitator",
+      updated_at: new Date().toISOString(),
+    };
+
+    await setDoc(doc(db, "enrollment_domains", domain), docData, { merge: true });
+    const domSnap = await getDocs(collection(db, "enrollment_domains"));
+    STATE.domains = domSnap.docs
+      .map((d) => d.data())
+      .sort((a, b) => String(a.domain).localeCompare(String(b.domain)));
+
+    renderFacilitator();
+    $("domain-name-input").value = "";
+    $("domain-label-input").value = "";
+    alertEl.style.display = "block";
+    alertEl.className = "academy-alert academy-alert--success";
+    alertEl.textContent = `Approved @${domain} (${diyChecked ? "Type 3 DIY ZIP enabled" : "Type 2 Guided Sandbox"}). Any verified user from @${domain} can now sign in.`;
+  } catch (err) {
+    alertEl.style.display = "block";
+    alertEl.className = "academy-alert academy-alert--error";
+    alertEl.textContent = `Could not save domain ${domain}: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+async function toggleDomainSetting(domain, field, checked, checkboxEl) {
+  const alertEl = $("domain-alert");
+  if (checkboxEl) checkboxEl.disabled = true;
+  const cleanDomain = normalizeDomainInput(domain);
+  const existing = STATE.domains.find((d) => d.domain === cleanDomain) || { domain: cleanDomain };
+
+  const patch = {
+    domain: cleanDomain,
+    updated_at: new Date().toISOString(),
+  };
+  if (field === "enabled") {
+    patch.enabled = Boolean(checked);
+  } else if (field === "diy_zip_enabled") {
+    patch.diy_zip_enabled = Boolean(checked);
+    patch.client_type = checked ? "TYPE_3_DIY" : "TYPE_2_SANDBOX";
+  }
+
+  try {
+    await setDoc(doc(db, "enrollment_domains", cleanDomain), patch, { merge: true });
+    Object.assign(existing, patch);
+    renderFacilitator();
+    if (alertEl) {
+      alertEl.style.display = "block";
+      alertEl.className = "academy-alert academy-alert--success";
+      alertEl.textContent =
+        field === "enabled"
+          ? `@${cleanDomain} sign-in access ${checked ? "enabled" : "paused"}.`
+          : `@${cleanDomain} Type 3 DIY ZIP access ${checked ? "enabled" : "disabled"}.`;
+    }
+  } catch (err) {
+    if (checkboxEl) checkboxEl.checked = !checked;
+    if (alertEl) {
+      alertEl.style.display = "block";
+      alertEl.className = "academy-alert academy-alert--error";
+      alertEl.textContent = `Could not update @${cleanDomain}: ${err.message}`;
+    }
+  } finally {
+    if (checkboxEl) checkboxEl.disabled = false;
+  }
+}
+
+async function sendWorkEmailSignInLink() {
+  const statusEl = $("email-link-status");
+  const emailInput = $("email-link-input");
+  const btn = $("btn-email-link-signin");
+  const email = String(emailInput?.value || "").trim().toLowerCase();
+
+  statusEl.style.display = "none";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    statusEl.style.display = "block";
+    statusEl.className = "academy-alert academy-alert--error";
+    statusEl.textContent = "Enter your full work email address (for example m.vance@company.com.au).";
+    emailInput?.focus();
+    return;
+  }
+
+  const orig = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Sending Link...";
+
+  try {
+    await sendSignInLinkToEmail(auth, email, {
+      url: `${window.location.origin}/academy`,
+      handleCodeInApp: true,
+    });
+    window.localStorage.setItem(EMAIL_LINK_STORAGE_KEY, email);
+    statusEl.style.display = "block";
+    statusEl.className = "academy-alert academy-alert--success";
+    statusEl.textContent = `Sign-in link sent to ${email}. Open the email on this browser to finish signing in.`;
+  } catch (err) {
+    statusEl.style.display = "block";
+    statusEl.className = "academy-alert academy-alert--error";
+    statusEl.textContent = `Could not send sign-in link: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+async function completeEmailLinkIfPresent() {
+  if (!isSignInWithEmailLink(auth, window.location.href)) return;
+  let email = window.localStorage.getItem(EMAIL_LINK_STORAGE_KEY) || "";
+  if (!email) {
+    email = window.prompt("Confirm the work email address you requested the sign-in link for:") || "";
+  }
+  email = email.trim().toLowerCase();
+  if (!email) return;
+
+  try {
+    await signInWithEmailLink(auth, email, window.location.href);
+    window.localStorage.removeItem(EMAIL_LINK_STORAGE_KEY);
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  } catch (err) {
+    const authErr = $("auth-error");
+    if (authErr) {
+      authErr.style.display = "block";
+      authErr.textContent = `Email sign-in link error: ${err.message}`;
+    }
+  }
+}
+
 function wireEvents() {
   $("btn-google-signin").addEventListener("click", async () => {
     $("auth-error").style.display = "none";
@@ -878,9 +1091,25 @@ function wireEvents() {
       toggleDiyZipAccess(target.dataset.email, target.checked, target);
     }
   });
+  $("btn-email-link-signin")?.addEventListener("click", sendWorkEmailSignInLink);
+  $("domain-client-type")?.addEventListener("change", (e) => {
+    const cb = $("domain-diy-zip");
+    if (cb) cb.checked = e.target.value === "TYPE_3_DIY";
+  });
+  $("btn-save-domain")?.addEventListener("click", saveApprovedDomain);
+  $("domains-tbody")?.addEventListener("change", (e) => {
+    const target = e.target;
+    if (!target) return;
+    if (target.classList.contains("domain-enabled-checkbox")) {
+      toggleDomainSetting(target.dataset.domain, "enabled", target.checked, target);
+    } else if (target.classList.contains("domain-diy-checkbox")) {
+      toggleDomainSetting(target.dataset.domain, "diy_zip_enabled", target.checked, target);
+    }
+  });
 }
 
 wireEvents();
+completeEmailLinkIfPresent();
 
 onAuthStateChanged(auth, async (user) => {
   if (!user || !user.email) {
@@ -890,15 +1119,39 @@ onAuthStateChanged(auth, async (user) => {
 
   const email = user.email.trim().toLowerCase();
   try {
+    let profileData = null;
     const snap = await getDoc(doc(db, "enrollment_emails", email));
-    if (!snap.exists()) {
+    if (snap.exists()) {
+      profileData = snap.data();
+    } else if (email.includes("@")) {
+      const domain = email.split("@")[1];
+      const domSnap = await getDoc(doc(db, "enrollment_domains", domain));
+      if (domSnap.exists() && domSnap.data()?.enabled !== false) {
+        const d = domSnap.data();
+        const diyEnabled = Boolean(d.diy_zip_enabled);
+        profileData = {
+          email,
+          user_full_name: user.displayName || `${d.organization_name || domain} Member`,
+          cohort_code: d.cohort_code || "BAY-2026-C1",
+          roles: ["TRAINEE"],
+          primary_role: "TRAINEE",
+          enrollment_ids: [`DOM-${domain}`],
+          client_type: diyEnabled ? "TYPE_3_DIY" : d.client_type || "TYPE_2_SANDBOX",
+          diy_zip_enabled: diyEnabled,
+          approved_via_domain: domain,
+        };
+      }
+    }
+
+    if (!profileData) {
       $("denied-email").textContent = user.email;
       $("denied-reason").textContent =
-        "Your Google account is not on the active cohort allowlist (Enrollments).";
+        "Neither your email address nor your domain is currently approved by a facilitator.";
       showPanel("denied-card");
       return;
     }
-    await loadPortalData(snap.data());
+
+    await loadPortalData(profileData);
     showPanel("portal-shell");
   } catch (err) {
     $("denied-email").textContent = user.email;
