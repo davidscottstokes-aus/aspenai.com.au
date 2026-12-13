@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "aspen-ai-auth",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-13",
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true
+    }
+  },
+  "routes": [
+    {
+      "pattern": "aspenai.com.au",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.aspenai.com.au",
+      "custom_domain": true
+    },
+    {
+      "pattern": "auth.aspenai.com.au",
+      "custom_domain": true
+    }
+  ]
+}

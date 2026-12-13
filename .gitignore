@@ -1,0 +1,16 @@
+# Secrets & Service Account Keys (NEVER commit)
+.env
+.env.*
+.dev.vars
+*firebase-adminsdk*.json
+ai-academy-*.json
+*-service-account*.json
+serviceAccountKey.json
+
+# Dependencies & local tool caches
+node_modules/
+.wrangler/
+.firebase/
+dist/
+.DS_Store
+Thumbs.db

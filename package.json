@@ -1,0 +1,11 @@
+{
+  "name": "aspenai-com-au",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aspen AI — Cloudflare Worker, frontend portal, and OAuth policy site for aspenai.com.au",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "deploy:dry-run": "wrangler deploy --dry-run"
+  }
+}
