@@ -26,6 +26,19 @@
     statusEl.className = `academy-alert ${type === 'success' ? 'academy-alert--success' : 'academy-alert--error'}`;
   };
 
+  const params = new URLSearchParams(window.location.search);
+  const prefillTrack = params.get('track');
+  const prefillTopic = params.get('topic');
+  if (typeInput && prefillTrack) {
+    const matchOption = Array.from(typeInput.options).find(
+      (opt) => opt.value === prefillTrack || opt.text.includes(prefillTrack)
+    );
+    if (matchOption) typeInput.value = matchOption.value;
+  }
+  if (goalInput && prefillTopic && !goalInput.value.trim()) {
+    goalInput.value = `Enquiry regarding: ${prefillTopic}. `;
+  }
+
   if (ctaBtn && section) {
     ctaBtn.addEventListener('click', (event) => {
       event.preventDefault();

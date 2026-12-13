@@ -104,9 +104,14 @@ function buildZipBuffer(dir) {
 
 const css = readPub('css/theme.css');
 const academyHtml = readPub('academy.html');
+const consultingOverviewHtml = readPub('consulting/index.html');
+const consultingRoiHtml = readPub('consulting/roi-governance.html');
+const consultingPrincipalHtml = readPub('consulting/principal.html');
+const consultingSampleHtml = readPub('consulting/sample-project.html');
 const academyJs = readPub('js/academy.js');
 const contactJs = readPub('js/contact.js');
 const logoPngB64 = fs.readFileSync(path.join(root, 'public', 'logo.png')).toString('base64');
+const roiXlsxB64 = fs.readFileSync(path.join(root, 'public', 'downloads', 'ai_executive_assistant_spreadsheets.xlsx')).toString('base64');
 const { zipBuf, fileCount } = buildZipBuffer(path.join(root, 'seed', 'diy-pack'));
 const diyPackZipB64 = zipBuf.toString('base64');
 
@@ -114,8 +119,13 @@ const workerCode = `/**
  * Aspen AI — https://aspenai.com.au (also serves www.aspenai.com.au & auth.aspenai.com.au)
  * Generated from public/ assets via scripts/build-worker.mjs
  *
- *   /                       Home
- *   /academy                AI Academy Portal (Firebase Auth + Cloud Firestore)
+ *   /                                         Home
+ *   /consulting                               Consultancy Overview (Agentic Google Workspace)
+ *   /consulting/roi-governance                AI Executive Assistant ROI & Governance Dashboard
+ *   /consulting/principal                     Principal Profile — David Scott Stokes, FCA, PMP
+ *   /consulting/sample-project                Sample Project — Harbourline Home & Hardware
+ *   /downloads/ai_executive_assistant_spreadsheets.xlsx  Executive ROI Excel Workbook
+ *   /academy                                  AI Academy Portal (Firebase Auth + Cloud Firestore)
  *   /privacy                Privacy Policy   (alias: /privacy-policy)
  *   /terms                  Terms of Service (alias: /terms-of-service)
  *   /css/theme.css          Aspen AI light theme
@@ -133,9 +143,15 @@ const LOGO_PNG_B64 = ${JSON.stringify(logoPngB64)};
 const LOGO_PNG = Uint8Array.from(atob(LOGO_PNG_B64), (c) => c.charCodeAt(0));
 const DIY_PACK_ZIP_B64 = ${JSON.stringify(diyPackZipB64)};
 const DIY_PACK_ZIP = Uint8Array.from(atob(DIY_PACK_ZIP_B64), (c) => c.charCodeAt(0));
+const ROI_XLSX_B64 = ${JSON.stringify(roiXlsxB64)};
+const ROI_XLSX = Uint8Array.from(atob(ROI_XLSX_B64), (c) => c.charCodeAt(0));
 
 const CSS = ${JSON.stringify(css)};
 const ACADEMY_HTML = ${JSON.stringify(academyHtml)};
+const CONSULTING_OVERVIEW_HTML = ${JSON.stringify(consultingOverviewHtml)};
+const CONSULTING_ROI_HTML = ${JSON.stringify(consultingRoiHtml)};
+const CONSULTING_PRINCIPAL_HTML = ${JSON.stringify(consultingPrincipalHtml)};
+const CONSULTING_SAMPLE_HTML = ${JSON.stringify(consultingSampleHtml)};
 const ACADEMY_JS = ${JSON.stringify(academyJs)};
 const CONTACT_JS = ${JSON.stringify(contactJs)};
 
@@ -201,6 +217,7 @@ const HEADER = (active) => \`<header class="ai_academy-navbar">
 </a>
 <nav class="ai_academy-navbar__nav" aria-label="Primary">
 <a class="ai_academy-navbar__link\${active === "/" ? " is-active" : ""}" href="/"\${active === "/" ? ' aria-current="page"' : ""}>Home</a>
+<a class="ai_academy-navbar__link\${active.startsWith("/consulting") ? " is-active" : ""}" href="/consulting"\${active.startsWith("/consulting") ? ' aria-current="page"' : ""}>Consulting</a>
 <a class="ai_academy-navbar__link\${active === "/academy" ? " is-active" : ""}" href="/academy"\${active === "/academy" ? ' aria-current="page"' : ""}>Academy</a>
 <a class="ai_academy-navbar__link\${active === "/privacy" ? " is-active" : ""}" href="/privacy"\${active === "/privacy" ? ' aria-current="page"' : ""}>Privacy Policy</a>
 <a class="ai_academy-navbar__link\${active === "/terms" ? " is-active" : ""}" href="/terms"\${active === "/terms" ? ' aria-current="page"' : ""}>Terms of Service</a>
@@ -211,6 +228,8 @@ const FOOTER = \`<footer class="ai_academy-footer">
 <div>&copy; 2026 Aspen AI (Melbourne, Australia). All rights reserved.</div>
 <div class="ai_academy-footer__links">
 <a href="/">Home</a>
+<a href="/consulting">Consulting</a>
+<a href="/academy">Academy</a>
 <a href="/privacy">Privacy Policy</a>
 <a href="/terms">Terms of Service</a>
 <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a>
@@ -254,10 +273,11 @@ const HOME_BODY = ${JSON.stringify(
 <strong>Aspen AI</strong> (aspenai.com.au) helps business owners, consultants, and operational teams replace manual bottlenecks with governed, low-code AI workflows built on Google Workspace and modern cloud infrastructure.
 </p>
 <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+<a href="/consulting" class="ai_academy-btn ai_academy-btn--primary">Explore Consulting</a>
 <a href="/academy" class="ai_academy-btn ai_academy-btn--primary">Open AI Academy Portal</a>
+<a href="#contact-aspen-ai" id="contact-cta-btn" class="ai_academy-btn ai_academy-btn--secondary">Contact Aspen AI</a>
 <a href="/privacy" class="ai_academy-btn ai_academy-btn--secondary">Privacy Policy</a>
 <a href="/terms" class="ai_academy-btn ai_academy-btn--secondary">Terms of Service</a>
-<a href="#contact-aspen-ai" id="contact-cta-btn" class="ai_academy-btn ai_academy-btn--secondary">Contact Aspen AI</a>
 </div>
 </section>
 
@@ -310,7 +330,7 @@ const HOME_BODY = ${JSON.stringify(
 <div class="ai_academy-card__meta">Full Delivery &middot; No Academy Required</div>
 </div>
 </div>
-<p>Aspen AI architects, builds, and maintains your workflow automations end-to-end so your team can focus purely on operations without attending training.</p>
+<p>Aspen AI architects, builds, and maintains your workflow automations end-to-end inside Google Workspace and cloud APIs so your team can focus on operations without attending training (<a href="/consulting">Explore Consulting</a> &middot; <a href="/consulting/sample-project">Sample Project</a>).</p>
 <div class="ai_academy-card__footer">
 <span class="ai_academy-badge ai_academy-badge--info">Turnkey Implementation</span>
 </div>
@@ -483,12 +503,21 @@ const NOT_FOUND_BODY = \`<div class="ai_academy-page-header">
 
 const PAGES = {
   "/": layout("Practical AI Architecture, Workflow Automation & Academy", "/", HOME_BODY, "/"),
+  "/consulting": CONSULTING_OVERVIEW_HTML,
+  "/consulting/roi-governance": CONSULTING_ROI_HTML,
+  "/consulting/principal": CONSULTING_PRINCIPAL_HTML,
+  "/consulting/sample-project": CONSULTING_SAMPLE_HTML,
   "/academy": ACADEMY_HTML,
   "/privacy": layout("Privacy Policy", "/privacy", PRIVACY_BODY, "/privacy"),
   "/terms": layout("Terms of Service", "/terms", TERMS_BODY, "/terms"),
 };
 
-const ALIASES = { "/privacy-policy": "/privacy", "/terms-of-service": "/terms" };
+const ALIASES = {
+  "/privacy-policy": "/privacy",
+  "/terms-of-service": "/terms",
+  "/consulting/overview": "/consulting",
+  "/sample-project": "/consulting/sample-project",
+};
 
 const ROBOTS = "User-agent: *\\nAllow: /\\n";
 
@@ -791,6 +820,17 @@ const handler = {
       return new Response(method === "HEAD" ? null : CONTACT_JS, {
         status: 200,
         headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=300" },
+      });
+    }
+
+    if (path === "/downloads/ai_executive_assistant_spreadsheets.xlsx") {
+      return new Response(method === "HEAD" ? null : ROI_XLSX, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": 'attachment; filename="ai_executive_assistant_spreadsheets.xlsx"',
+          "Cache-Control": "public, max-age=3600",
+        },
       });
     }
 
