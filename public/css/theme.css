@@ -265,6 +265,175 @@ main {
   color: var(--ai_academy-warning);
 }
 
+.ai_academy-badge--danger {
+  background-color: var(--ai_academy-danger-bg);
+  color: var(--ai_academy-danger);
+}
+
+.ai_academy-subnav {
+  background-color: var(--ai_academy-bg-surface);
+  border: 1px solid var(--ai_academy-border);
+  border-radius: var(--ai_academy-radius-card);
+  padding: 0 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.ai_academy-subnav__tab {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 14px 4px;
+  color: var(--ai_academy-text-secondary);
+  font-family: var(--ai_academy-font-sans);
+  font-weight: 600;
+  font-size: 0.925rem;
+  cursor: pointer;
+  margin-bottom: -1px;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.ai_academy-subnav__tab:hover {
+  color: var(--ai_academy-blue-primary);
+}
+
+.ai_academy-subnav__tab.is-active {
+  color: var(--ai_academy-blue-primary);
+  border-bottom-color: var(--ai_academy-blue-primary);
+}
+
+.academy-view {
+  display: none;
+}
+
+.academy-view.is-active {
+  display: block;
+}
+
+.academy-form-group {
+  margin-bottom: 16px;
+}
+
+.academy-form-group label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--ai_academy-text-primary);
+  margin-bottom: 6px;
+}
+
+.academy-textarea {
+  min-height: 115px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+.academy-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  background-color: var(--ai_academy-bg-subtle);
+  border-radius: var(--ai_academy-radius-btn);
+  font-size: 0.84rem;
+  color: var(--ai_academy-text-secondary);
+}
+
+.academy-alert {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--ai_academy-radius-btn);
+  font-size: 0.925rem;
+  font-weight: 500;
+}
+
+.academy-alert--success {
+  background-color: var(--ai_academy-success-bg);
+  color: var(--ai_academy-success);
+  border: 1px solid #A7F3D0;
+}
+
+.academy-alert--error {
+  background-color: var(--ai_academy-danger-bg);
+  color: var(--ai_academy-danger);
+  border: 1px solid #FECACA;
+}
+
+.ai_academy-table-wrap {
+  background-color: var(--ai_academy-bg-surface);
+  border: 1px solid var(--ai_academy-border);
+  border-radius: var(--ai_academy-radius-card);
+  overflow-x: auto;
+  box-shadow: var(--ai_academy-shadow-card);
+}
+
+.ai_academy-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ai_academy-table th {
+  background-color: var(--ai_academy-bg-subtle);
+  color: var(--ai_academy-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ai_academy-border);
+}
+
+.ai_academy-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ai_academy-bg-subtle);
+  color: var(--ai_academy-text-primary);
+  font-size: 0.9rem;
+  vertical-align: top;
+}
+
+.ai_academy-table tr:last-child td {
+  border-bottom: none;
+}
+
+.ai_academy-input {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: var(--ai_academy-font-sans);
+  font-size: 0.95rem;
+  color: var(--ai_academy-text-primary);
+  background-color: var(--ai_academy-bg-surface);
+  border: 1px solid var(--ai_academy-border-strong);
+  border-radius: var(--ai_academy-radius-btn);
+}
+
+.ai_academy-input:focus {
+  outline: none;
+  border-color: var(--ai_academy-blue-primary);
+  box-shadow: 0 0 0 3px rgba(0, 114, 172, 0.18);
+}
+
+.ai_academy-card__metric {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--ai_academy-text-primary);
+  font-variant-numeric: tabular-nums;
+  margin: 6px 0 0;
+}
+
+.ai_academy-card__metric-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ai_academy-text-secondary);
+  font-weight: 600;
+}
+
 .ai_academy-card h2 {
   font-size: 1.15rem;
   font-weight: 700;

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>AI Academy | Aspen AI</title>
-<meta name="description" content="Aspen AI provides practical AI architecture, workflow automation, AI Academy training, and governed Google Workspace integrations." />
+<title>AI Academy Portal | Aspen AI</title>
+<meta name="description" content="Aspen AI Academy cohort learning portal powered by Firebase Authentication and Cloud Firestore." />
 <link rel="canonical" href="https://aspenai.com.au/academy" />
 <link rel="icon" type="image/png" sizes="120x120" href="/logo.png" />
 <link rel="apple-touch-icon" href="/logo.png" />
@@ -23,29 +23,179 @@
 <a class="ai_academy-navbar__link" href="/terms">Terms of Service</a>
 </nav>
 </header>
+
 <main class="ai_academy-container">
 <div class="ai_academy-page-header">
 <div>
-<h1 class="ai_academy-page-title">AI Academy</h1>
-<p class="ai_academy-page-subtitle">Structured training, prompt engines, and cohort resources</p>
+<h1 class="ai_academy-page-title">Aspen AI Academy Portal</h1>
+<p class="ai_academy-page-subtitle">Mordialloc / Bayside VIC &middot; 9 Consulting Skills, 20 Scribe Workflows &amp; Diagnostic Sandbox</p>
 </div>
-<a class="ai_academy-btn ai_academy-btn--primary" href="mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Academy%20Enquiry">Register interest</a>
+<a class="ai_academy-btn ai_academy-btn--secondary" href="/">Back to Home</a>
 </div>
+
+<!-- Sign-In Gate -->
+<section id="auth-card" class="ai_academy-card ai_academy-card--accent-top">
+<span class="ai_academy-badge ai_academy-badge--info">Firebase Authentication &middot; Enrolled Cohort Access</span>
+<h2>Sign in to the AI Academy Portal</h2>
+<p>Sign in with your enrolled Google account to access the 9 Consulting Skills matrix, the 20 Scribe Pro case workflows, the 3-Phase Diagnostic Sandbox, and cohort telemetry stored in Cloud Firestore (<code>ai-academy-b56b5</code>).</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px;">
+<button id="btn-google-signin" type="button" class="ai_academy-btn ai_academy-btn--primary">Sign in with Google</button>
+<a class="ai_academy-btn ai_academy-btn--secondary" href="/privacy">Privacy Policy</a>
+<a class="ai_academy-btn ai_academy-btn--secondary" href="/terms">Terms of Service</a>
+</div>
+<div id="auth-error" class="academy-alert academy-alert--error" style="display:none;"></div>
+</section>
+
+<!-- Access Denied Screen -->
+<section id="denied-card" class="ai_academy-card ai_academy-card--accent-top" style="display:none;">
+<span class="ai_academy-badge ai_academy-badge--danger">Private Client Portal &middot; Access Restricted</span>
+<h2>Enrollment Required</h2>
+<p id="denied-reason">Your Google account is not currently listed on the active cohort allowlist.</p>
+<p>Signed in as: <strong id="denied-email"></strong></p>
+<p>To request enrollment in cohort <code>BAY-2026-C1</code>, contact <a href="mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Academy%20Enrollment">david.scott.stokes@aspenai.com.au</a>.</p>
+<button id="btn-denied-signout" type="button" class="ai_academy-btn ai_academy-btn--secondary">Sign out and switch account</button>
+</section>
+
+<!-- Authenticated Portal Shell -->
+<div id="portal-shell" style="display:none;">
+<div class="ai_academy-card" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+<div id="portal-user-meta" style="font-size:0.925rem;color:var(--ai_academy-text-secondary);">Loading enrollment profile...</div>
+<button id="btn-signout" type="button" class="ai_academy-btn ai_academy-btn--secondary">Sign out</button>
+</div>
+
+<div class="ai_academy-subnav" role="tablist" aria-label="Academy Views">
+<button type="button" class="ai_academy-subnav__tab is-active" data-view="skills">1. 9 Consulting Skills</button>
+<button type="button" class="ai_academy-subnav__tab" data-view="workflows">2. 20 Scribe Workflows</button>
+<button type="button" class="ai_academy-subnav__tab" data-view="sandbox">3. Diagnostic Sandbox</button>
+<button type="button" class="ai_academy-subnav__tab" data-view="facilitator">4. Cohort &amp; Facilitator Console</button>
+</div>
+
+<!-- View 1: Skills Matrix -->
+<section id="view-skills" class="academy-view is-active">
+<div class="ai_academy-grid" id="skills-grid"></div>
+</section>
+
+<!-- View 2: 20 Scribe Workflows -->
+<section id="view-workflows" class="academy-view">
+<div class="ai_academy-card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+<div>
+<label for="domain-filter" style="font-weight:600;margin-right:8px;">Filter by Domain:</label>
+<select id="domain-filter" class="ai_academy-input" style="width:auto;display:inline-block;">
+<option value="ALL">All Domains (20)</option>
+<option value="CLINICAL">CLINICAL</option>
+<option value="ALLIED HEALTH">ALLIED HEALTH</option>
+<option value="FINANCIAL">FINANCIAL</option>
+<option value="LEGAL">LEGAL</option>
+<option value="OPERATIONS">OPERATIONS</option>
+</select>
+</div>
+<span id="workflows-count" class="ai_academy-badge ai_academy-badge--info">20 workflows</span>
+</div>
+<div class="ai_academy-table-wrap">
+<table class="ai_academy-table">
+<thead>
+<tr>
+<th>ID</th>
+<th>Domain</th>
+<th>Workflow Title</th>
+<th>Risk</th>
+<th>Case Context</th>
+<th>Skill Chain</th>
+</tr>
+</thead>
+<tbody id="workflows-tbody"></tbody>
+</table>
+</div>
+</section>
+
+<!-- View 3: 3-Phase Diagnostic Sandbox -->
+<section id="view-sandbox" class="academy-view">
 <div class="ai_academy-card ai_academy-card--accent-top">
-<span class="ai_academy-badge ai_academy-badge--warning">Coming soon</span>
-<h2>Academy Portal</h2>
-<p>The Aspen AI Academy portal is currently in preparation. It will host hands-on workshops, reusable skill templates, and guided cohort resources for practitioners moving from ad-hoc AI use to governed, repeatable workflows.</p>
-<h2>What to expect</h2>
-<ul>
-<li>Practical modules on workflow triage, prompt design, and low-code automation.</li>
-<li>Reusable templates and checklists you can apply to your own operations.</li>
-<li>Guided cohort sessions with review of your live workflows.</li>
-</ul>
-<h2>Get early access</h2>
-<p>To register your interest or join the next cohort, email <a href="mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Academy%20Enquiry">david.scott.stokes@aspenai.com.au</a>.</p>
-<p><a class="ai_academy-btn ai_academy-btn--secondary" href="/">Back to home</a></p>
+<h2>3-Phase Diagnostic Sandbox</h2>
+<p>Select a Scribe Pro workflow, paste a raw Markdown export to test APP PII/PHI scrubbing and step-bloat detection, and submit a decoupled 1-to-3 skill chain.</p>
+<div class="academy-form-group">
+<label for="wf-select">Target Scribe Pro Personal Workflow</label>
+<select id="wf-select" class="ai_academy-input"></select>
+</div>
+<div id="case-preview" class="academy-telemetry" style="display:block;margin-bottom:16px;"></div>
+<div class="academy-form-group">
+<label for="scribe-md-input">Raw Scribe Pro Markdown Export</label>
+<textarea id="scribe-md-input" class="ai_academy-input academy-textarea" placeholder="Paste raw Scribe Markdown steps (e.g., 1. Open clinic portal... 2. Verify Medicare status...)"></textarea>
+<div class="academy-telemetry">
+<span>Detected Steps: <strong id="live-step-count">0</strong></span>
+<span>Bloat Flag (&gt;25 steps): <strong id="live-bloat-flag">NO</strong></span>
+<span>Client PII / Secret Check: <strong id="live-pii-flag">CLEAN</strong></span>
+</div>
+</div>
+<div class="academy-form-group">
+<label for="chain-input">Recommended 1-to-3 Skill Chain (comma-separated Skill IDs, e.g., 1,7,8)</label>
+<input id="chain-input" type="text" class="ai_academy-input" placeholder="1,7,8" />
+</div>
+<div class="academy-form-group">
+<label for="rationale-input">Sanitized SOP Remediation &amp; Escalation Boundary Notes</label>
+<textarea id="rationale-input" class="ai_academy-input academy-textarea" style="font-family:inherit;min-height:85px;" placeholder="Document defect diagnosis, PII redaction confirmation, and human escalation triggers..."></textarea>
+</div>
+<button id="btn-run-diagnostic" type="button" class="ai_academy-btn ai_academy-btn--primary">Run Diagnostic &amp; Save to Firestore</button>
+<div id="sandbox-alert" class="academy-alert" style="display:none;"></div>
+</div>
+</section>
+
+<!-- View 4: Facilitator / Progress Console -->
+<section id="view-facilitator" class="academy-view">
+<div class="ai_academy-grid" style="margin-bottom:20px;">
+<div class="ai_academy-card">
+<div class="ai_academy-card__metric-label">Tracked Attempts</div>
+<div class="ai_academy-card__metric" id="metric-attempts">0</div>
+</div>
+<div class="ai_academy-card">
+<div class="ai_academy-card__metric-label">Boundary / Chain Violations</div>
+<div class="ai_academy-card__metric" id="metric-violations">0</div>
+</div>
+<div class="ai_academy-card">
+<div class="ai_academy-card__metric-label">Stage 3 Capstones Passed</div>
+<div class="ai_academy-card__metric" id="metric-capstones">0</div>
+</div>
+<div class="ai_academy-card">
+<div class="ai_academy-card__metric-label">Visible Cohort Members</div>
+<div class="ai_academy-card__metric" id="metric-cohort-size">0</div>
+</div>
+</div>
+
+<div class="ai_academy-table-wrap" style="margin-bottom:20px;">
+<table class="ai_academy-table">
+<thead>
+<tr>
+<th>Progress ID</th>
+<th>Enrollment</th>
+<th>Workflow</th>
+<th>Stage</th>
+<th>Phases (1 / 2 / 3)</th>
+<th>Violations</th>
+<th>Assessed At</th>
+</tr>
+</thead>
+<tbody id="progress-tbody"></tbody>
+</table>
+</div>
+
+<div id="enrollments-panel" class="ai_academy-table-wrap" style="display:none;">
+<table class="ai_academy-table">
+<thead>
+<tr>
+<th>Enrollment ID</th>
+<th>Full Name</th>
+<th>Email</th>
+<th>Cohort</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody id="enrollments-tbody"></tbody>
+</table>
+</div>
+</section>
 </div>
 </main>
+
 <footer class="ai_academy-footer">
 <div>&copy; 2026 Aspen AI (Melbourne, Australia). All rights reserved.</div>
 <div class="ai_academy-footer__links">
@@ -55,5 +205,7 @@
 <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a>
 </div>
 </footer>
+
+<script type="module" src="/js/academy.js"></script>
 </body>
 </html>

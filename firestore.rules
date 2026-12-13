@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isEnrolled() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/enrollment_emails/$(userEmail()));
+    }
+
+    function enrollmentProfile() {
+      return get(/databases/$(database)/documents/enrollment_emails/$(userEmail())).data;
+    }
+
+    function isFacilitator() {
+      return isEnrolled()
+        && ('FACILITATOR' in enrollmentProfile().roles || 'ADMIN' in enrollmentProfile().roles);
+    }
+
+    match /enrollment_emails/{email} {
+      allow read: if isSignedIn() && (userEmail() == email || isFacilitator());
+      allow write: if isFacilitator();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow read: if isEnrolled()
+        && (resource.data.user_email.lower() == userEmail() || isFacilitator());
+      allow write: if false;
+    }
+
+    match /courses/{docId} {
+      allow read: if isEnrolled();
+      allow write: if false;
+    }
+
+    match /lessons/{docId} {
+      allow read: if isEnrolled();
+      allow write: if false;
+    }
+
+    match /workflows/{docId} {
+      allow read: if isEnrolled();
+      allow write: if false;
+    }
+
+    match /diagnostic_sandbox/{docId} {
+      allow read: if isEnrolled();
+      allow write: if false;
+    }
+
+    match /config/{docId} {
+      allow read: if isEnrolled();
+      allow write: if false;
+    }
+
+    match /progress_tracking/{docId} {
+      allow read: if isEnrolled()
+        && (isFacilitator()
+          || resource.data.user_email.lower() == userEmail()
+          || resource.data.enrollment_id in enrollmentProfile().enrollment_ids);
+      allow create: if isEnrolled()
+        && request.resource.data.user_email.lower() == userEmail()
+        && request.resource.data.enrollment_id in enrollmentProfile().enrollment_ids;
+      allow update, delete: if isFacilitator();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

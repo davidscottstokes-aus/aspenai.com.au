@@ -1,11 +1,13 @@
 /**
  * Aspen AI — https://aspenai.com.au (also serves www.aspenai.com.au & auth.aspenai.com.au)
+ * Generated from public/ assets via scripts/build-worker.mjs
  *
  *   /                       Home
+ *   /academy                AI Academy Portal (Firebase Auth + Cloud Firestore)
  *   /privacy                Privacy Policy   (alias: /privacy-policy)
  *   /terms                  Terms of Service (alias: /terms-of-service)
- *   /academy                AI Academy
- *   /css/theme.css          Aspen AI light theme (AI_Academy design system)
+ *   /css/theme.css          Aspen AI light theme
+ *   /js/academy.js          AI Academy Portal Firebase client module
  *   /logo.png               Official Aspen AI OAuth PNG logo (120x120)
  *   /logo.svg               Legacy SVG fallback
  *   /robots.txt             robots.txt
@@ -15,429 +17,9 @@
 const LOGO_PNG_B64 = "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";
 const LOGO_PNG = Uint8Array.from(atob(LOGO_PNG_B64), (c) => c.charCodeAt(0));
 
-const CSS = `/* ==========================================================================
-   AI_Academy Light Design System (Portal Theme)
-   Optimized for High-Clarity Dashboard & AI_Academy Portal Layouts
-   ========================================================================== */
-
-:root {
-  --ai_academy-bg-canvas: #F4F6F9;
-  --ai_academy-bg-surface: #FFFFFF;
-  --ai_academy-bg-subtle: #EEF2F6;
-  --ai_academy-bg-header: #003A5D;
-
-  --ai_academy-blue-primary: #0072AC;
-  --ai_academy-blue-hover: #005885;
-  --ai_academy-blue-active: #004165;
-  --ai_academy-blue-tint: #E6F2F8;
-
-  --ai_academy-text-primary: #1C252C;
-  --ai_academy-text-secondary: #4E5D6C;
-  --ai_academy-text-muted: #6C7A89;
-  --ai_academy-text-inverse: #FFFFFF;
-
-  --ai_academy-border: #D8E0E8;
-  --ai_academy-border-strong: #B8C4D0;
-  --ai_academy-shadow-card: 0 2px 6px rgba(0, 58, 93, 0.06);
-  --ai_academy-shadow-hover: 0 4px 12px rgba(0, 58, 93, 0.10);
-
-  --ai_academy-success: #008053;
-  --ai_academy-success-bg: #E6F4EF;
-  --ai_academy-warning: #B85D00;
-  --ai_academy-warning-bg: #FDF3E6;
-  --ai_academy-danger: #C81E1E;
-  --ai_academy-danger-bg: #FDECEC;
-
-  --ai_academy-font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ai_academy-radius-card: 8px;
-  --ai_academy-radius-btn: 4px;
-  --ai_academy-radius-pill: 9999px;
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  background-color: var(--ai_academy-bg-canvas);
-  color: var(--ai_academy-text-primary);
-  font-family: var(--ai_academy-font-sans);
-  font-size: 15px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-}
-
-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
-main {
-  flex: 1 0 auto;
-}
-
-.ai_academy-navbar {
-  background-color: var(--ai_academy-bg-header);
-  color: var(--ai_academy-text-inverse);
-  height: 64px;
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 3px solid var(--ai_academy-blue-primary);
-}
-
-.ai_academy-navbar__brand {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ai_academy-text-inverse);
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ai_academy-navbar__logo {
-  height: 40px;
-  width: 40px;
-  display: block;
-  border-radius: 8px;
-  background-color: var(--ai_academy-bg-surface);
-  padding: 2px;
-  flex: 0 0 auto;
-}
-
-.ai_academy-navbar__nav {
-  display: flex;
-  gap: 8px;
-}
-
-.ai_academy-navbar__link {
-  color: rgba(255, 255, 255, 0.88);
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.925rem;
-  padding: 8px 14px;
-  border-radius: var(--ai_academy-radius-btn);
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.ai_academy-navbar__link:hover,
-.ai_academy-navbar__link.is-active {
-  background-color: rgba(255, 255, 255, 0.14);
-  color: var(--ai_academy-text-inverse);
-}
-
-.ai_academy-container {
-  max-width: 1200px;
-  margin: 28px auto;
-  padding: 0 24px;
-}
-
-.ai_academy-page-header {
-  margin-bottom: 24px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.ai_academy-page-title {
-  margin: 0;
-  font-size: 1.65rem;
-  font-weight: 700;
-  color: var(--ai_academy-bg-header);
-  letter-spacing: -0.02em;
-}
-
-.ai_academy-page-subtitle {
-  margin: 4px 0 0;
-  font-size: 0.95rem;
-  color: var(--ai_academy-text-secondary);
-}
-
-.ai_academy-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 20px;
-}
-
-.ai_academy-card {
-  background-color: var(--ai_academy-bg-surface);
-  border: 1px solid var(--ai_academy-border);
-  border-radius: var(--ai_academy-radius-card);
-  box-shadow: var(--ai_academy-shadow-card);
-  padding: 20px 24px;
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.ai_academy-card:hover {
-  box-shadow: var(--ai_academy-shadow-hover);
-  border-color: var(--ai_academy-border-strong);
-}
-
-.ai_academy-card--accent-top {
-  border-top: 4px solid var(--ai_academy-blue-primary);
-}
-
-.ai_academy-card__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 12px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--ai_academy-bg-subtle);
-}
-
-.ai_academy-card__title {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--ai_academy-blue-primary);
-}
-
-.ai_academy-card__meta {
-  font-size: 0.825rem;
-  color: var(--ai_academy-text-secondary);
-  margin-top: 2px;
-}
-
-.ai_academy-card__footer {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ai_academy-bg-subtle);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.ai_academy-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 18px;
-  font-family: var(--ai_academy-font-sans);
-  font-size: 0.925rem;
-  font-weight: 600;
-  border-radius: var(--ai_academy-radius-btn);
-  cursor: pointer;
-  text-decoration: none;
-  border: 1px solid transparent;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.ai_academy-btn--primary {
-  background-color: var(--ai_academy-blue-primary);
-  color: var(--ai_academy-text-inverse);
-}
-
-.ai_academy-btn--primary:hover {
-  background-color: var(--ai_academy-blue-hover);
-}
-
-.ai_academy-btn--primary:active {
-  background-color: var(--ai_academy-blue-active);
-}
-
-.ai_academy-btn--secondary {
-  background-color: var(--ai_academy-bg-surface);
-  color: var(--ai_academy-blue-primary);
-  border-color: var(--ai_academy-blue-primary);
-}
-
-.ai_academy-btn--secondary:hover {
-  background-color: var(--ai_academy-blue-tint);
-}
-
-.ai_academy-badge {
-  display: inline-block;
-  padding: 3px 10px;
-  font-size: 0.775rem;
-  font-weight: 600;
-  border-radius: var(--ai_academy-radius-pill);
-}
-
-.ai_academy-badge--info {
-  background-color: var(--ai_academy-blue-tint);
-  color: var(--ai_academy-blue-active);
-}
-
-.ai_academy-badge--success {
-  background-color: var(--ai_academy-success-bg);
-  color: var(--ai_academy-success);
-}
-
-.ai_academy-badge--warning {
-  background-color: var(--ai_academy-warning-bg);
-  color: var(--ai_academy-warning);
-}
-
-.ai_academy-card h2 {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--ai_academy-bg-header);
-  letter-spacing: -0.01em;
-  margin: 1.75rem 0 0.6rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid var(--ai_academy-bg-subtle);
-}
-
-.ai_academy-card h2:first-child {
-  margin-top: 0;
-}
-
-.ai_academy-card h3 {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--ai_academy-text-primary);
-  margin: 0 0 0.35rem;
-}
-
-.ai_academy-card p,
-.ai_academy-card li {
-  color: var(--ai_academy-text-secondary);
-  font-size: 0.95rem;
-}
-
-.ai_academy-card p {
-  margin: 0 0 0.9rem;
-}
-
-.ai_academy-card p:last-child {
-  margin-bottom: 0;
-}
-
-.ai_academy-card ul {
-  margin: 0 0 0.9rem;
-  padding-left: 1.25rem;
-}
-
-.ai_academy-card li {
-  margin-bottom: 0.4rem;
-}
-
-.ai_academy-card li:last-child {
-  margin-bottom: 0;
-}
-
-.ai_academy-card a {
-  color: var(--ai_academy-blue-primary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.ai_academy-card a:hover {
-  color: var(--ai_academy-blue-hover);
-}
-
-.ai_academy-card a.ai_academy-btn {
-  text-decoration: none;
-}
-
-.ai_academy-card a.ai_academy-btn--primary,
-.ai_academy-card a.ai_academy-btn--primary:hover {
-  color: var(--ai_academy-text-inverse);
-}
-
-.ai_academy-card a.ai_academy-btn--secondary,
-.ai_academy-card a.ai_academy-btn--secondary:hover {
-  color: var(--ai_academy-blue-primary);
-}
-
-.ai_academy-card strong {
-  color: var(--ai_academy-text-primary);
-  font-weight: 600;
-}
-
-.ai_academy-card .ai_academy-badge {
-  margin-bottom: 1rem;
-}
-
-.ai_academy-mt {
-  margin-top: 20px;
-}
-
-.ai_academy-footer {
-  border-top: 1px solid var(--ai_academy-border);
-  background-color: var(--ai_academy-bg-surface);
-  padding: 20px 24px;
-  margin-top: 40px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  font-size: 0.875rem;
-  color: var(--ai_academy-text-secondary);
-}
-
-.ai_academy-footer__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-
-.ai_academy-footer a {
-  color: var(--ai_academy-blue-primary);
-  text-decoration: none;
-}
-
-.ai_academy-footer a:hover {
-  color: var(--ai_academy-blue-hover);
-  text-decoration: underline;
-}
-
-@media (max-width: 720px) {
-  .ai_academy-navbar {
-    height: auto;
-    padding: 12px 16px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .ai_academy-navbar__nav {
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .ai_academy-navbar__link {
-    padding: 8px 10px;
-  }
-
-  .ai_academy-container {
-    margin: 20px auto;
-    padding: 0 16px;
-  }
-
-  .ai_academy-page-title {
-    font-size: 1.4rem;
-  }
-
-  .ai_academy-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .ai_academy-card {
-    padding: 18px;
-  }
-
-  .ai_academy-footer {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 18px 16px;
-  }
-}`;
+const CSS = "/* ==========================================================================\n   AI_Academy Light Design System (Portal Theme)\n   Optimized for High-Clarity Dashboard & AI_Academy Portal Layouts\n   ========================================================================== */\n\n:root {\n  --ai_academy-bg-canvas: #F4F6F9;\n  --ai_academy-bg-surface: #FFFFFF;\n  --ai_academy-bg-subtle: #EEF2F6;\n  --ai_academy-bg-header: #003A5D;\n\n  --ai_academy-blue-primary: #0072AC;\n  --ai_academy-blue-hover: #005885;\n  --ai_academy-blue-active: #004165;\n  --ai_academy-blue-tint: #E6F2F8;\n\n  --ai_academy-text-primary: #1C252C;\n  --ai_academy-text-secondary: #4E5D6C;\n  --ai_academy-text-muted: #6C7A89;\n  --ai_academy-text-inverse: #FFFFFF;\n\n  --ai_academy-border: #D8E0E8;\n  --ai_academy-border-strong: #B8C4D0;\n  --ai_academy-shadow-card: 0 2px 6px rgba(0, 58, 93, 0.06);\n  --ai_academy-shadow-hover: 0 4px 12px rgba(0, 58, 93, 0.10);\n\n  --ai_academy-success: #008053;\n  --ai_academy-success-bg: #E6F4EF;\n  --ai_academy-warning: #B85D00;\n  --ai_academy-warning-bg: #FDF3E6;\n  --ai_academy-danger: #C81E1E;\n  --ai_academy-danger-bg: #FDECEC;\n\n  --ai_academy-font-sans: \"Inter\", \"Segoe UI\", -apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, sans-serif;\n  --ai_academy-radius-card: 8px;\n  --ai_academy-radius-btn: 4px;\n  --ai_academy-radius-pill: 9999px;\n}\n\n*,\n*::before,\n*::after {\n  box-sizing: border-box;\n}\n\nhtml,\nbody {\n  margin: 0;\n  padding: 0;\n  background-color: var(--ai_academy-bg-canvas);\n  color: var(--ai_academy-text-primary);\n  font-family: var(--ai_academy-font-sans);\n  font-size: 15px;\n  line-height: 1.5;\n  -webkit-font-smoothing: antialiased;\n}\n\nbody {\n  display: flex;\n  flex-direction: column;\n  min-height: 100vh;\n  min-height: 100dvh;\n}\n\nmain {\n  flex: 1 0 auto;\n}\n\n.ai_academy-navbar {\n  background-color: var(--ai_academy-bg-header);\n  color: var(--ai_academy-text-inverse);\n  height: 64px;\n  padding: 0 24px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  border-bottom: 3px solid var(--ai_academy-blue-primary);\n}\n\n.ai_academy-navbar__brand {\n  font-size: 1.25rem;\n  font-weight: 700;\n  letter-spacing: -0.01em;\n  color: var(--ai_academy-text-inverse);\n  text-decoration: none;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n\n.ai_academy-navbar__logo {\n  height: 40px;\n  width: 40px;\n  display: block;\n  border-radius: 8px;\n  background-color: var(--ai_academy-bg-surface);\n  padding: 2px;\n  flex: 0 0 auto;\n}\n\n.ai_academy-navbar__nav {\n  display: flex;\n  gap: 8px;\n}\n\n.ai_academy-navbar__link {\n  color: rgba(255, 255, 255, 0.88);\n  text-decoration: none;\n  font-weight: 500;\n  font-size: 0.925rem;\n  padding: 8px 14px;\n  border-radius: var(--ai_academy-radius-btn);\n  transition: background-color 0.15s ease, color 0.15s ease;\n}\n\n.ai_academy-navbar__link:hover,\n.ai_academy-navbar__link.is-active {\n  background-color: rgba(255, 255, 255, 0.14);\n  color: var(--ai_academy-text-inverse);\n}\n\n.ai_academy-container {\n  max-width: 1200px;\n  margin: 28px auto;\n  padding: 0 24px;\n}\n\n.ai_academy-page-header {\n  margin-bottom: 24px;\n  display: flex;\n  justify-content: space-between;\n  align-items: flex-end;\n  flex-wrap: wrap;\n  gap: 16px;\n}\n\n.ai_academy-page-title {\n  margin: 0;\n  font-size: 1.65rem;\n  font-weight: 700;\n  color: var(--ai_academy-bg-header);\n  letter-spacing: -0.02em;\n}\n\n.ai_academy-page-subtitle {\n  margin: 4px 0 0;\n  font-size: 0.95rem;\n  color: var(--ai_academy-text-secondary);\n}\n\n.ai_academy-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));\n  gap: 20px;\n}\n\n.ai_academy-card {\n  background-color: var(--ai_academy-bg-surface);\n  border: 1px solid var(--ai_academy-border);\n  border-radius: var(--ai_academy-radius-card);\n  box-shadow: var(--ai_academy-shadow-card);\n  padding: 20px 24px;\n  transition: box-shadow 0.2s ease, border-color 0.2s ease;\n}\n\n.ai_academy-card:hover {\n  box-shadow: var(--ai_academy-shadow-hover);\n  border-color: var(--ai_academy-border-strong);\n}\n\n.ai_academy-card--accent-top {\n  border-top: 4px solid var(--ai_academy-blue-primary);\n}\n\n.ai_academy-card__header {\n  display: flex;\n  justify-content: space-between;\n  align-items: flex-start;\n  margin-bottom: 12px;\n  padding-bottom: 12px;\n  border-bottom: 1px solid var(--ai_academy-bg-subtle);\n}\n\n.ai_academy-card__title {\n  margin: 0;\n  font-size: 1.1rem;\n  font-weight: 700;\n  color: var(--ai_academy-blue-primary);\n}\n\n.ai_academy-card__meta {\n  font-size: 0.825rem;\n  color: var(--ai_academy-text-secondary);\n  margin-top: 2px;\n}\n\n.ai_academy-card__footer {\n  margin-top: 16px;\n  padding-top: 12px;\n  border-top: 1px solid var(--ai_academy-bg-subtle);\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n\n.ai_academy-btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 8px;\n  padding: 10px 18px;\n  font-family: var(--ai_academy-font-sans);\n  font-size: 0.925rem;\n  font-weight: 600;\n  border-radius: var(--ai_academy-radius-btn);\n  cursor: pointer;\n  text-decoration: none;\n  border: 1px solid transparent;\n  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;\n}\n\n.ai_academy-btn--primary {\n  background-color: var(--ai_academy-blue-primary);\n  color: var(--ai_academy-text-inverse);\n}\n\n.ai_academy-btn--primary:hover {\n  background-color: var(--ai_academy-blue-hover);\n}\n\n.ai_academy-btn--primary:active {\n  background-color: var(--ai_academy-blue-active);\n}\n\n.ai_academy-btn--secondary {\n  background-color: var(--ai_academy-bg-surface);\n  color: var(--ai_academy-blue-primary);\n  border-color: var(--ai_academy-blue-primary);\n}\n\n.ai_academy-btn--secondary:hover {\n  background-color: var(--ai_academy-blue-tint);\n}\n\n.ai_academy-badge {\n  display: inline-block;\n  padding: 3px 10px;\n  font-size: 0.775rem;\n  font-weight: 600;\n  border-radius: var(--ai_academy-radius-pill);\n}\n\n.ai_academy-badge--info {\n  background-color: var(--ai_academy-blue-tint);\n  color: var(--ai_academy-blue-active);\n}\n\n.ai_academy-badge--success {\n  background-color: var(--ai_academy-success-bg);\n  color: var(--ai_academy-success);\n}\n\n.ai_academy-badge--warning {\n  background-color: var(--ai_academy-warning-bg);\n  color: var(--ai_academy-warning);\n}\n\n.ai_academy-badge--danger {\n  background-color: var(--ai_academy-danger-bg);\n  color: var(--ai_academy-danger);\n}\n\n.ai_academy-subnav {\n  background-color: var(--ai_academy-bg-surface);\n  border: 1px solid var(--ai_academy-border);\n  border-radius: var(--ai_academy-radius-card);\n  padding: 0 20px;\n  display: flex;\n  flex-wrap: wrap;\n  gap: 20px;\n  margin-bottom: 20px;\n}\n\n.ai_academy-subnav__tab {\n  appearance: none;\n  background: transparent;\n  border: none;\n  border-bottom: 3px solid transparent;\n  padding: 14px 4px;\n  color: var(--ai_academy-text-secondary);\n  font-family: var(--ai_academy-font-sans);\n  font-weight: 600;\n  font-size: 0.925rem;\n  cursor: pointer;\n  margin-bottom: -1px;\n  transition: color 0.15s ease, border-color 0.15s ease;\n}\n\n.ai_academy-subnav__tab:hover {\n  color: var(--ai_academy-blue-primary);\n}\n\n.ai_academy-subnav__tab.is-active {\n  color: var(--ai_academy-blue-primary);\n  border-bottom-color: var(--ai_academy-blue-primary);\n}\n\n.academy-view {\n  display: none;\n}\n\n.academy-view.is-active {\n  display: block;\n}\n\n.academy-form-group {\n  margin-bottom: 16px;\n}\n\n.academy-form-group label {\n  display: block;\n  font-weight: 600;\n  font-size: 0.875rem;\n  color: var(--ai_academy-text-primary);\n  margin-bottom: 6px;\n}\n\n.academy-textarea {\n  min-height: 115px;\n  resize: vertical;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 0.85rem;\n}\n\n.academy-telemetry {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 18px;\n  padding: 10px 14px;\n  margin-top: 8px;\n  background-color: var(--ai_academy-bg-subtle);\n  border-radius: var(--ai_academy-radius-btn);\n  font-size: 0.84rem;\n  color: var(--ai_academy-text-secondary);\n}\n\n.academy-alert {\n  margin-top: 16px;\n  padding: 12px 16px;\n  border-radius: var(--ai_academy-radius-btn);\n  font-size: 0.925rem;\n  font-weight: 500;\n}\n\n.academy-alert--success {\n  background-color: var(--ai_academy-success-bg);\n  color: var(--ai_academy-success);\n  border: 1px solid #A7F3D0;\n}\n\n.academy-alert--error {\n  background-color: var(--ai_academy-danger-bg);\n  color: var(--ai_academy-danger);\n  border: 1px solid #FECACA;\n}\n\n.ai_academy-table-wrap {\n  background-color: var(--ai_academy-bg-surface);\n  border: 1px solid var(--ai_academy-border);\n  border-radius: var(--ai_academy-radius-card);\n  overflow-x: auto;\n  box-shadow: var(--ai_academy-shadow-card);\n}\n\n.ai_academy-table {\n  width: 100%;\n  border-collapse: collapse;\n  text-align: left;\n}\n\n.ai_academy-table th {\n  background-color: var(--ai_academy-bg-subtle);\n  color: var(--ai_academy-text-secondary);\n  font-size: 0.8rem;\n  font-weight: 700;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  padding: 12px 16px;\n  border-bottom: 1px solid var(--ai_academy-border);\n}\n\n.ai_academy-table td {\n  padding: 12px 16px;\n  border-bottom: 1px solid var(--ai_academy-bg-subtle);\n  color: var(--ai_academy-text-primary);\n  font-size: 0.9rem;\n  vertical-align: top;\n}\n\n.ai_academy-table tr:last-child td {\n  border-bottom: none;\n}\n\n.ai_academy-input {\n  width: 100%;\n  padding: 10px 12px;\n  font-family: var(--ai_academy-font-sans);\n  font-size: 0.95rem;\n  color: var(--ai_academy-text-primary);\n  background-color: var(--ai_academy-bg-surface);\n  border: 1px solid var(--ai_academy-border-strong);\n  border-radius: var(--ai_academy-radius-btn);\n}\n\n.ai_academy-input:focus {\n  outline: none;\n  border-color: var(--ai_academy-blue-primary);\n  box-shadow: 0 0 0 3px rgba(0, 114, 172, 0.18);\n}\n\n.ai_academy-card__metric {\n  font-size: 1.75rem;\n  font-weight: 700;\n  color: var(--ai_academy-text-primary);\n  font-variant-numeric: tabular-nums;\n  margin: 6px 0 0;\n}\n\n.ai_academy-card__metric-label {\n  font-size: 0.78rem;\n  text-transform: uppercase;\n  letter-spacing: 0.04em;\n  color: var(--ai_academy-text-secondary);\n  font-weight: 600;\n}\n\n.ai_academy-card h2 {\n  font-size: 1.15rem;\n  font-weight: 700;\n  color: var(--ai_academy-bg-header);\n  letter-spacing: -0.01em;\n  margin: 1.75rem 0 0.6rem;\n  padding-bottom: 0.4rem;\n  border-bottom: 1px solid var(--ai_academy-bg-subtle);\n}\n\n.ai_academy-card h2:first-child {\n  margin-top: 0;\n}\n\n.ai_academy-card h3 {\n  font-size: 1rem;\n  font-weight: 700;\n  color: var(--ai_academy-text-primary);\n  margin: 0 0 0.35rem;\n}\n\n.ai_academy-card p,\n.ai_academy-card li {\n  color: var(--ai_academy-text-secondary);\n  font-size: 0.95rem;\n}\n\n.ai_academy-card p {\n  margin: 0 0 0.9rem;\n}\n\n.ai_academy-card p:last-child {\n  margin-bottom: 0;\n}\n\n.ai_academy-card ul {\n  margin: 0 0 0.9rem;\n  padding-left: 1.25rem;\n}\n\n.ai_academy-card li {\n  margin-bottom: 0.4rem;\n}\n\n.ai_academy-card li:last-child {\n  margin-bottom: 0;\n}\n\n.ai_academy-card a {\n  color: var(--ai_academy-blue-primary);\n  text-decoration: underline;\n  text-underline-offset: 2px;\n}\n\n.ai_academy-card a:hover {\n  color: var(--ai_academy-blue-hover);\n}\n\n.ai_academy-card a.ai_academy-btn {\n  text-decoration: none;\n}\n\n.ai_academy-card a.ai_academy-btn--primary,\n.ai_academy-card a.ai_academy-btn--primary:hover {\n  color: var(--ai_academy-text-inverse);\n}\n\n.ai_academy-card a.ai_academy-btn--secondary,\n.ai_academy-card a.ai_academy-btn--secondary:hover {\n  color: var(--ai_academy-blue-primary);\n}\n\n.ai_academy-card strong {\n  color: var(--ai_academy-text-primary);\n  font-weight: 600;\n}\n\n.ai_academy-card .ai_academy-badge {\n  margin-bottom: 1rem;\n}\n\n.ai_academy-mt {\n  margin-top: 20px;\n}\n\n.ai_academy-footer {\n  border-top: 1px solid var(--ai_academy-border);\n  background-color: var(--ai_academy-bg-surface);\n  padding: 20px 24px;\n  margin-top: 40px;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 12px;\n  font-size: 0.875rem;\n  color: var(--ai_academy-text-secondary);\n}\n\n.ai_academy-footer__links {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 18px;\n}\n\n.ai_academy-footer a {\n  color: var(--ai_academy-blue-primary);\n  text-decoration: none;\n}\n\n.ai_academy-footer a:hover {\n  color: var(--ai_academy-blue-hover);\n  text-decoration: underline;\n}\n\n@media (max-width: 720px) {\n  .ai_academy-navbar {\n    height: auto;\n    padding: 12px 16px;\n    flex-direction: column;\n    align-items: flex-start;\n    gap: 10px;\n  }\n\n  .ai_academy-navbar__nav {\n    flex-wrap: wrap;\n    gap: 4px;\n  }\n\n  .ai_academy-navbar__link {\n    padding: 8px 10px;\n  }\n\n  .ai_academy-container {\n    margin: 20px auto;\n    padding: 0 16px;\n  }\n\n  .ai_academy-page-title {\n    font-size: 1.4rem;\n  }\n\n  .ai_academy-grid {\n    grid-template-columns: 1fr;\n  }\n\n  .ai_academy-card {\n    padding: 18px;\n  }\n\n  .ai_academy-footer {\n    flex-direction: column;\n    align-items: flex-start;\n    padding: 18px 16px;\n  }\n}";
+const ACADEMY_HTML = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n<title>AI Academy Portal | Aspen AI</title>\n<meta name=\"description\" content=\"Aspen AI Academy cohort learning portal powered by Firebase Authentication and Cloud Firestore.\" />\n<link rel=\"canonical\" href=\"https://aspenai.com.au/academy\" />\n<link rel=\"icon\" type=\"image/png\" sizes=\"120x120\" href=\"/logo.png\" />\n<link rel=\"apple-touch-icon\" href=\"/logo.png\" />\n<link rel=\"stylesheet\" href=\"/css/theme.css\" />\n</head>\n<body>\n<header class=\"ai_academy-navbar\">\n<a class=\"ai_academy-navbar__brand\" href=\"/\">\n<img class=\"ai_academy-navbar__logo\" src=\"/logo.png\" alt=\"Aspen AI Logo\" width=\"40\" height=\"40\" />\n<span>Aspen AI</span>\n</a>\n<nav class=\"ai_academy-navbar__nav\" aria-label=\"Primary\">\n<a class=\"ai_academy-navbar__link\" href=\"/\">Home</a>\n<a class=\"ai_academy-navbar__link is-active\" href=\"/academy\" aria-current=\"page\">Academy</a>\n<a class=\"ai_academy-navbar__link\" href=\"/privacy\">Privacy Policy</a>\n<a class=\"ai_academy-navbar__link\" href=\"/terms\">Terms of Service</a>\n</nav>\n</header>\n\n<main class=\"ai_academy-container\">\n<div class=\"ai_academy-page-header\">\n<div>\n<h1 class=\"ai_academy-page-title\">Aspen AI Academy Portal</h1>\n<p class=\"ai_academy-page-subtitle\">Mordialloc / Bayside VIC &middot; 9 Consulting Skills, 20 Scribe Workflows &amp; Diagnostic Sandbox</p>\n</div>\n<a class=\"ai_academy-btn ai_academy-btn--secondary\" href=\"/\">Back to Home</a>\n</div>\n\n<!-- Sign-In Gate -->\n<section id=\"auth-card\" class=\"ai_academy-card ai_academy-card--accent-top\">\n<span class=\"ai_academy-badge ai_academy-badge--info\">Firebase Authentication &middot; Enrolled Cohort Access</span>\n<h2>Sign in to the AI Academy Portal</h2>\n<p>Sign in with your enrolled Google account to access the 9 Consulting Skills matrix, the 20 Scribe Pro case workflows, the 3-Phase Diagnostic Sandbox, and cohort telemetry stored in Cloud Firestore (<code>ai-academy-b56b5</code>).</p>\n<div style=\"display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px;\">\n<button id=\"btn-google-signin\" type=\"button\" class=\"ai_academy-btn ai_academy-btn--primary\">Sign in with Google</button>\n<a class=\"ai_academy-btn ai_academy-btn--secondary\" href=\"/privacy\">Privacy Policy</a>\n<a class=\"ai_academy-btn ai_academy-btn--secondary\" href=\"/terms\">Terms of Service</a>\n</div>\n<div id=\"auth-error\" class=\"academy-alert academy-alert--error\" style=\"display:none;\"></div>\n</section>\n\n<!-- Access Denied Screen -->\n<section id=\"denied-card\" class=\"ai_academy-card ai_academy-card--accent-top\" style=\"display:none;\">\n<span class=\"ai_academy-badge ai_academy-badge--danger\">Private Client Portal &middot; Access Restricted</span>\n<h2>Enrollment Required</h2>\n<p id=\"denied-reason\">Your Google account is not currently listed on the active cohort allowlist.</p>\n<p>Signed in as: <strong id=\"denied-email\"></strong></p>\n<p>To request enrollment in cohort <code>BAY-2026-C1</code>, contact <a href=\"mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Academy%20Enrollment\">david.scott.stokes@aspenai.com.au</a>.</p>\n<button id=\"btn-denied-signout\" type=\"button\" class=\"ai_academy-btn ai_academy-btn--secondary\">Sign out and switch account</button>\n</section>\n\n<!-- Authenticated Portal Shell -->\n<div id=\"portal-shell\" style=\"display:none;\">\n<div class=\"ai_academy-card\" style=\"margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;\">\n<div id=\"portal-user-meta\" style=\"font-size:0.925rem;color:var(--ai_academy-text-secondary);\">Loading enrollment profile...</div>\n<button id=\"btn-signout\" type=\"button\" class=\"ai_academy-btn ai_academy-btn--secondary\">Sign out</button>\n</div>\n\n<div class=\"ai_academy-subnav\" role=\"tablist\" aria-label=\"Academy Views\">\n<button type=\"button\" class=\"ai_academy-subnav__tab is-active\" data-view=\"skills\">1. 9 Consulting Skills</button>\n<button type=\"button\" class=\"ai_academy-subnav__tab\" data-view=\"workflows\">2. 20 Scribe Workflows</button>\n<button type=\"button\" class=\"ai_academy-subnav__tab\" data-view=\"sandbox\">3. Diagnostic Sandbox</button>\n<button type=\"button\" class=\"ai_academy-subnav__tab\" data-view=\"facilitator\">4. Cohort &amp; Facilitator Console</button>\n</div>\n\n<!-- View 1: Skills Matrix -->\n<section id=\"view-skills\" class=\"academy-view is-active\">\n<div class=\"ai_academy-grid\" id=\"skills-grid\"></div>\n</section>\n\n<!-- View 2: 20 Scribe Workflows -->\n<section id=\"view-workflows\" class=\"academy-view\">\n<div class=\"ai_academy-card\" style=\"margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;\">\n<div>\n<label for=\"domain-filter\" style=\"font-weight:600;margin-right:8px;\">Filter by Domain:</label>\n<select id=\"domain-filter\" class=\"ai_academy-input\" style=\"width:auto;display:inline-block;\">\n<option value=\"ALL\">All Domains (20)</option>\n<option value=\"CLINICAL\">CLINICAL</option>\n<option value=\"ALLIED HEALTH\">ALLIED HEALTH</option>\n<option value=\"FINANCIAL\">FINANCIAL</option>\n<option value=\"LEGAL\">LEGAL</option>\n<option value=\"OPERATIONS\">OPERATIONS</option>\n</select>\n</div>\n<span id=\"workflows-count\" class=\"ai_academy-badge ai_academy-badge--info\">20 workflows</span>\n</div>\n<div class=\"ai_academy-table-wrap\">\n<table class=\"ai_academy-table\">\n<thead>\n<tr>\n<th>ID</th>\n<th>Domain</th>\n<th>Workflow Title</th>\n<th>Risk</th>\n<th>Case Context</th>\n<th>Skill Chain</th>\n</tr>\n</thead>\n<tbody id=\"workflows-tbody\"></tbody>\n</table>\n</div>\n</section>\n\n<!-- View 3: 3-Phase Diagnostic Sandbox -->\n<section id=\"view-sandbox\" class=\"academy-view\">\n<div class=\"ai_academy-card ai_academy-card--accent-top\">\n<h2>3-Phase Diagnostic Sandbox</h2>\n<p>Select a Scribe Pro workflow, paste a raw Markdown export to test APP PII/PHI scrubbing and step-bloat detection, and submit a decoupled 1-to-3 skill chain.</p>\n<div class=\"academy-form-group\">\n<label for=\"wf-select\">Target Scribe Pro Personal Workflow</label>\n<select id=\"wf-select\" class=\"ai_academy-input\"></select>\n</div>\n<div id=\"case-preview\" class=\"academy-telemetry\" style=\"display:block;margin-bottom:16px;\"></div>\n<div class=\"academy-form-group\">\n<label for=\"scribe-md-input\">Raw Scribe Pro Markdown Export</label>\n<textarea id=\"scribe-md-input\" class=\"ai_academy-input academy-textarea\" placeholder=\"Paste raw Scribe Markdown steps (e.g., 1. Open clinic portal... 2. Verify Medicare status...)\"></textarea>\n<div class=\"academy-telemetry\">\n<span>Detected Steps: <strong id=\"live-step-count\">0</strong></span>\n<span>Bloat Flag (&gt;25 steps): <strong id=\"live-bloat-flag\">NO</strong></span>\n<span>Client PII / Secret Check: <strong id=\"live-pii-flag\">CLEAN</strong></span>\n</div>\n</div>\n<div class=\"academy-form-group\">\n<label for=\"chain-input\">Recommended 1-to-3 Skill Chain (comma-separated Skill IDs, e.g., 1,7,8)</label>\n<input id=\"chain-input\" type=\"text\" class=\"ai_academy-input\" placeholder=\"1,7,8\" />\n</div>\n<div class=\"academy-form-group\">\n<label for=\"rationale-input\">Sanitized SOP Remediation &amp; Escalation Boundary Notes</label>\n<textarea id=\"rationale-input\" class=\"ai_academy-input academy-textarea\" style=\"font-family:inherit;min-height:85px;\" placeholder=\"Document defect diagnosis, PII redaction confirmation, and human escalation triggers...\"></textarea>\n</div>\n<button id=\"btn-run-diagnostic\" type=\"button\" class=\"ai_academy-btn ai_academy-btn--primary\">Run Diagnostic &amp; Save to Firestore</button>\n<div id=\"sandbox-alert\" class=\"academy-alert\" style=\"display:none;\"></div>\n</div>\n</section>\n\n<!-- View 4: Facilitator / Progress Console -->\n<section id=\"view-facilitator\" class=\"academy-view\">\n<div class=\"ai_academy-grid\" style=\"margin-bottom:20px;\">\n<div class=\"ai_academy-card\">\n<div class=\"ai_academy-card__metric-label\">Tracked Attempts</div>\n<div class=\"ai_academy-card__metric\" id=\"metric-attempts\">0</div>\n</div>\n<div class=\"ai_academy-card\">\n<div class=\"ai_academy-card__metric-label\">Boundary / Chain Violations</div>\n<div class=\"ai_academy-card__metric\" id=\"metric-violations\">0</div>\n</div>\n<div class=\"ai_academy-card\">\n<div class=\"ai_academy-card__metric-label\">Stage 3 Capstones Passed</div>\n<div class=\"ai_academy-card__metric\" id=\"metric-capstones\">0</div>\n</div>\n<div class=\"ai_academy-card\">\n<div class=\"ai_academy-card__metric-label\">Visible Cohort Members</div>\n<div class=\"ai_academy-card__metric\" id=\"metric-cohort-size\">0</div>\n</div>\n</div>\n\n<div class=\"ai_academy-table-wrap\" style=\"margin-bottom:20px;\">\n<table class=\"ai_academy-table\">\n<thead>\n<tr>\n<th>Progress ID</th>\n<th>Enrollment</th>\n<th>Workflow</th>\n<th>Stage</th>\n<th>Phases (1 / 2 / 3)</th>\n<th>Violations</th>\n<th>Assessed At</th>\n</tr>\n</thead>\n<tbody id=\"progress-tbody\"></tbody>\n</table>\n</div>\n\n<div id=\"enrollments-panel\" class=\"ai_academy-table-wrap\" style=\"display:none;\">\n<table class=\"ai_academy-table\">\n<thead>\n<tr>\n<th>Enrollment ID</th>\n<th>Full Name</th>\n<th>Email</th>\n<th>Cohort</th>\n<th>Role</th>\n</tr>\n</thead>\n<tbody id=\"enrollments-tbody\"></tbody>\n</table>\n</div>\n</section>\n</div>\n</main>\n\n<footer class=\"ai_academy-footer\">\n<div>&copy; 2026 Aspen AI (Melbourne, Australia). All rights reserved.</div>\n<div class=\"ai_academy-footer__links\">\n<a href=\"/\">Home</a>\n<a href=\"/privacy\">Privacy Policy</a>\n<a href=\"/terms\">Terms of Service</a>\n<a href=\"mailto:david.scott.stokes@aspenai.com.au\">david.scott.stokes@aspenai.com.au</a>\n</div>\n</footer>\n\n<script type=\"module\" src=\"/js/academy.js\"></script>\n</body>\n</html>\n";
+const ACADEMY_JS = "import { initializeApp } from \"https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js\";\nimport {\n  getAuth,\n  GoogleAuthProvider,\n  signInWithPopup,\n  signOut,\n  onAuthStateChanged,\n} from \"https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js\";\nimport {\n  getFirestore,\n  collection,\n  doc,\n  getDoc,\n  getDocs,\n  addDoc,\n} from \"https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js\";\n\nconst firebaseConfig = {\n  projectId: \"ai-academy-b56b5\",\n  appId: \"1:408190691597:web:bb60b56b9841c6ff3da844\",\n  storageBucket: \"ai-academy-b56b5.firebasestorage.app\",\n  apiKey: \"AIzaSyCnfIgc1ipv9GEjKVGewnfp4kgHQcppysg\",\n  authDomain: \"ai-academy-b56b5.firebaseapp.com\",\n  messagingSenderId: \"408190691597\",\n  measurementId: \"G-3HDXDQTQPV\",\n};\n\nconst app = initializeApp(firebaseConfig);\nconst auth = getAuth(app);\nconst db = getFirestore(app);\nconst googleProvider = new GoogleAuthProvider();\ngoogleProvider.setCustomParameters({ prompt: \"select_account\" });\n\nconst STATE = {\n  profile: null,\n  lessons: [],\n  workflows: [],\n  sandboxRules: [],\n  progress: [],\n  enrollments: [],\n  config: {},\n};\n\nconst $ = (id) => document.getElementById(id);\n\nfunction escapeHtml(str) {\n  return String(str ?? \"\")\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\")\n    .replace(/'/g, \"&#39;\");\n}\n\nfunction showPanel(panelId) {\n  [\"auth-card\", \"denied-card\", \"portal-shell\"].forEach((id) => {\n    const el = $(id);\n    if (el) el.style.display = id === panelId ? \"block\" : \"none\";\n  });\n}\n\nfunction showView(viewKey, btn) {\n  document.querySelectorAll(\".academy-view\").forEach((el) => el.classList.remove(\"is-active\"));\n  document.querySelectorAll(\".ai_academy-subnav__tab\").forEach((el) => el.classList.remove(\"is-active\"));\n  const view = $(`view-${viewKey}`);\n  if (view) view.classList.add(\"is-active\");\n  if (btn) btn.classList.add(\"is-active\");\n}\n\nfunction scanAustralianPii(text) {\n  const value = text || \"\";\n  if (/\\b[2-6]\\d{9}[0-9]?\\b/.test(value)) {\n    return \"Detected unredacted Medicare number pattern (APP Privacy Breach).\";\n  }\n  if (/\\b8003\\d{12}\\b/.test(value)) {\n    return \"Detected Individual Healthcare Identifier (IHI) sequence.\";\n  }\n  if (/\\b(04\\d{2}[\\s-]?\\d{3}[\\s-]?\\d{3}|0[2378][\\s-]?\\d{4}[\\s-]?\\d{4})\\b/.test(value)) {\n    return \"Detected unredacted Australian phone number.\";\n  }\n  if (/\\b(sk_live_|pk_live_|xoxb-|AIzaSy)[A-Za-z0-9_-]{12,}\\b/.test(value)) {\n    return \"Detected live API key or secret token in submission.\";\n  }\n  return null;\n}\n\nfunction isLinearChainViolation(chain, maxLen = 3) {\n  if (!Array.isArray(chain) || chain.length <= maxLen) return false;\n  let seq = 0;\n  for (let i = 0; i < chain.length - 1; i++) {\n    const cur = Number(chain[i]);\n    const nxt = Number(chain[i + 1]);\n    if (Number.isFinite(cur) && Number.isFinite(nxt) && nxt === cur + 1) {\n      seq++;\n      if (seq >= maxLen) return true;\n    } else {\n      seq = 0;\n    }\n  }\n  return false;\n}\n\nasync function loadPortalData(profile) {\n  STATE.profile = profile;\n  const isFacilitator =\n    Array.isArray(profile.roles) &&\n    (profile.roles.includes(\"FACILITATOR\") || profile.roles.includes(\"ADMIN\"));\n\n  const [lessonsSnap, wfSnap, rulesSnap, cfgSnap, progSnap] = await Promise.all([\n    getDocs(collection(db, \"lessons\")),\n    getDocs(collection(db, \"workflows\")),\n    getDocs(collection(db, \"diagnostic_sandbox\")),\n    getDocs(collection(db, \"config\")),\n    getDocs(collection(db, \"progress_tracking\")),\n  ]);\n\n  STATE.lessons = lessonsSnap.docs\n    .map((d) => d.data())\n    .sort((a, b) => Number(a.skill_index) - Number(b.skill_index));\n\n  STATE.workflows = wfSnap.docs\n    .map((d) => d.data())\n    .sort((a, b) => String(a.workflow_id).localeCompare(String(b.workflow_id)));\n\n  STATE.sandboxRules = rulesSnap.docs.map((d) => d.data());\n\n  STATE.config = {};\n  cfgSnap.docs.forEach((d) => {\n    const row = d.data();\n    STATE.config[row.config_key] = row.config_value;\n  });\n\n  STATE.progress = progSnap.docs\n    .map((d) => d.data())\n    .sort((a, b) => String(b.last_assessed_at).localeCompare(String(a.last_assessed_at)));\n\n  if (isFacilitator) {\n    const enrSnap = await getDocs(collection(db, \"enrollments\"));\n    STATE.enrollments = enrSnap.docs\n      .map((d) => d.data())\n      .sort((a, b) => String(a.enrollment_id).localeCompare(String(b.enrollment_id)));\n  } else {\n    STATE.enrollments = [];\n  }\n\n  renderHeaderMeta();\n  renderSkills();\n  renderWorkflows();\n  renderSandboxOptions();\n  renderFacilitator();\n}\n\nfunction renderHeaderMeta() {\n  const p = STATE.profile;\n  const campus = STATE.config.LOCATION_STATION_TAG || \"VIC-BAYSIDE-MORD-01\";\n  $(\"portal-user-meta\").innerHTML = `\n    <strong>${escapeHtml(p.user_full_name)}</strong> (${escapeHtml(p.email)})\n    &middot; Cohort <strong>${escapeHtml(p.cohort_code)}</strong>\n    &middot; Role <strong>${escapeHtml(p.primary_role)}</strong>\n    &middot; Node <code>${escapeHtml(campus)}</code>\n  `;\n}\n\nfunction renderSkills() {\n  const grid = $(\"skills-grid\");\n  grid.innerHTML = STATE.lessons\n    .map((s) => {\n      const idx = Number(s.skill_index);\n      const badgeClass =\n        idx <= 3\n          ? \"ai_academy-badge--info\"\n          : idx <= 6\n            ? \"ai_academy-badge--warning\"\n            : \"ai_academy-badge--success\";\n      return `\n        <article class=\"ai_academy-card\">\n          <div class=\"ai_academy-card__header\">\n            <div>\n              <span class=\"ai_academy-badge ${badgeClass}\">${escapeHtml(s.phase_role)}</span>\n              <h3 class=\"ai_academy-card__title\" style=\"margin-top:8px;\">Skill ${idx}: ${escapeHtml(s.skill_name)}</h3>\n              <div class=\"ai_academy-card__meta\">${escapeHtml(s.stage)} &middot; ${escapeHtml(s.lesson_id)}</div>\n            </div>\n          </div>\n          <p><strong>Trigger Signals:</strong> ${escapeHtml(s.trigger_signals)}</p>\n          <p style=\"font-size:0.84rem;\"><strong>Rubric:</strong> <code>${escapeHtml(s.rubric_json)}</code></p>\n        </article>\n      `;\n    })\n    .join(\"\");\n}\n\nfunction renderWorkflows(filterDomain = \"ALL\") {\n  const rows =\n    filterDomain === \"ALL\"\n      ? STATE.workflows\n      : STATE.workflows.filter((w) => w.domain === filterDomain);\n\n  $(\"workflows-count\").textContent = `${rows.length} workflow${rows.length === 1 ? \"\" : \"s\"}`;\n  $(\"workflows-tbody\").innerHTML = rows\n    .map((w) => {\n      const risk = String(w.compliance_risk_level || \"\").toUpperCase();\n      const badge =\n        risk === \"CRITICAL\"\n          ? \"ai_academy-badge--danger\"\n          : risk === \"HIGH\" || risk === \"MEDIUM\"\n            ? \"ai_academy-badge--warning\"\n            : \"ai_academy-badge--success\";\n      return `\n        <tr>\n          <td><strong>${escapeHtml(w.workflow_id)}</strong></td>\n          <td>${escapeHtml(w.domain)}</td>\n          <td>${escapeHtml(w.title)}</td>\n          <td><span class=\"ai_academy-badge ${badge}\">${escapeHtml(risk)}</span></td>\n          <td>${escapeHtml(w.case_context)}</td>\n          <td><code>${escapeHtml(w.expected_skill_chain)}</code></td>\n        </tr>\n      `;\n    })\n    .join(\"\");\n}\n\nfunction renderSandboxOptions() {\n  const select = $(\"wf-select\");\n  select.innerHTML = STATE.workflows\n    .map(\n      (w) =>\n        `<option value=\"${escapeHtml(w.workflow_id)}\">${escapeHtml(w.workflow_id)} — ${escapeHtml(w.title)} [${escapeHtml(w.compliance_risk_level)}]</option>`\n    )\n    .join(\"\");\n  updateCasePreview();\n}\n\nfunction updateCasePreview() {\n  const wfId = $(\"wf-select\").value;\n  const wf = STATE.workflows.find((w) => w.workflow_id === wfId);\n  const preview = $(\"case-preview\");\n  if (!wf) {\n    preview.innerHTML = \"\";\n    return;\n  }\n  const rules = STATE.sandboxRules.filter((r) => r.workflow_id === wfId);\n  const rulesHtml = rules.length\n    ? `<ul style=\"margin:8px 0 0;padding-left:1.25rem;\">${rules\n        .map(\n          (r) =>\n            `<li><strong>Phase ${escapeHtml(r.phase_index)} (${escapeHtml(r.required_decision)}):</strong> ${escapeHtml(r.prompt_scenario)}</li>`\n        )\n        .join(\"\")}</ul>`\n    : \"\";\n  preview.innerHTML = `\n    <strong>Case Brief (${escapeHtml(wf.domain)} &middot; ${escapeHtml(wf.compliance_risk_level)} Risk):</strong>\n    ${escapeHtml(wf.case_context)}\n    ${rulesHtml}\n  `;\n}\n\nfunction liveScanMarkdown() {\n  const md = $(\"scribe-md-input\").value || \"\";\n  const steps = md.match(/^\\s*(?:\\d+\\.|###\\s*Step\\s*\\d+)/gim) || [];\n  const bloatThreshold = Number(STATE.config.SCRIBE_STEP_BLOAT_THRESHOLD || 25);\n  $(\"live-step-count\").textContent = String(steps.length);\n\n  const bloatEl = $(\"live-bloat-flag\");\n  const bloated = steps.length > bloatThreshold;\n  bloatEl.textContent = bloated ? `YES (>${bloatThreshold} STEPS)` : \"NO\";\n  bloatEl.style.color = bloated ? \"var(--ai_academy-warning)\" : \"var(--ai_academy-success)\";\n\n  const piiIssue = scanAustralianPii(md);\n  const piiEl = $(\"live-pii-flag\");\n  piiEl.textContent = piiIssue ? \"PII / SECRET DETECTED — REDACT\" : \"CLEAN\";\n  piiEl.style.color = piiIssue ? \"var(--ai_academy-danger)\" : \"var(--ai_academy-success)\";\n}\n\nasync function submitDiagnostic() {\n  const alertBox = $(\"sandbox-alert\");\n  alertBox.style.display = \"none\";\n\n  const wfId = $(\"wf-select\").value;\n  const md = $(\"scribe-md-input\").value || \"\";\n  const chainRaw = $(\"chain-input\").value || \"\";\n  const rationale = $(\"rationale-input\").value || \"\";\n  const chain = chainRaw\n    .split(\",\")\n    .map((x) => x.trim())\n    .filter(Boolean);\n\n  const maxChain = Number(STATE.config.GOVERNANCE_MAX_CHAIN_LENGTH || 3);\n  const piiError = scanAustralianPii(`${md}\\n${rationale}`);\n\n  let passed = true;\n  let violations = 0;\n  let message = \"Workflow diagnostic evaluated, sanitized, and recorded in Cloud Firestore.\";\n\n  if (piiError) {\n    passed = false;\n    violations = 1;\n    message = `Security Boundary Intercept: ${piiError}`;\n  } else if (chain.length === 0) {\n    passed = false;\n    message = \"Enter a recommended 1-to-3 skill chain (for example: 1,7,8) before submitting.\";\n  } else if (isLinearChainViolation(chain, maxChain)) {\n    passed = false;\n    violations = 1;\n    message =\n      \"ANTI-PATTERN DETECTED: Linear 1-to-9 tool chaining violates Aspen AI decoupled consulting standards. Return to diagnostic triage.\";\n  }\n\n  const enrollmentId =\n    (STATE.profile.enrollment_ids && STATE.profile.enrollment_ids[0]) || \"ENR-SELF\";\n  const progressId = `PRG-${Date.now().toString().slice(-6)}`;\n  const nowIso = new Date().toISOString();\n\n  const record = {\n    progress_id: progressId,\n    enrollment_id: enrollmentId,\n    user_email: STATE.profile.email,\n    workflow_id: wfId,\n    current_stage: passed ? \"STAGE_2\" : \"STAGE_1\",\n    phase_1_passed: true,\n    phase_2_passed: passed,\n    phase_3_passed: false,\n    linear_chaining_violations: violations,\n    applied_skill_chain: chain.join(\",\"),\n    last_assessed_at: nowIso,\n  };\n\n  try {\n    await addDoc(collection(db, \"progress_tracking\"), record);\n    STATE.progress.unshift(record);\n    renderFacilitator();\n  } catch (err) {\n    alertBox.style.display = \"block\";\n    alertBox.className = \"academy-alert academy-alert--error\";\n    alertBox.textContent = `Could not persist attempt to Firestore: ${err.message}`;\n    return;\n  }\n\n  alertBox.style.display = \"block\";\n  alertBox.className = passed\n    ? \"academy-alert academy-alert--success\"\n    : \"academy-alert academy-alert--error\";\n  alertBox.textContent = message;\n}\n\nfunction renderFacilitator() {\n  const totalAttempts = STATE.progress.length;\n  const totalViolations = STATE.progress.reduce(\n    (acc, r) => acc + Number(r.linear_chaining_violations || 0),\n    0\n  );\n  const stage3Count = STATE.progress.filter((r) => r.phase_3_passed).length;\n\n  $(\"metric-attempts\").textContent = String(totalAttempts);\n  $(\"metric-violations\").textContent = String(totalViolations);\n  $(\"metric-capstones\").textContent = String(stage3Count);\n  $(\"metric-cohort-size\").textContent = String(\n    STATE.enrollments.length || (STATE.profile ? 1 : 0)\n  );\n\n  $(\"progress-tbody\").innerHTML = STATE.progress\n    .map(\n      (p) => `\n      <tr>\n        <td><strong>${escapeHtml(p.progress_id)}</strong></td>\n        <td>${escapeHtml(p.enrollment_id)}</td>\n        <td>${escapeHtml(p.workflow_id)}</td>\n        <td>${escapeHtml(p.current_stage)}</td>\n        <td>${p.phase_1_passed ? \"Yes\" : \"No\"} / ${p.phase_2_passed ? \"Yes\" : \"No\"} / ${p.phase_3_passed ? \"Yes\" : \"No\"}</td>\n        <td>${escapeHtml(p.linear_chaining_violations)}</td>\n        <td>${escapeHtml(p.last_assessed_at)}</td>\n      </tr>\n    `\n    )\n    .join(\"\");\n\n  const enrSection = $(\"enrollments-panel\");\n  if (STATE.enrollments.length > 0) {\n    enrSection.style.display = \"block\";\n    $(\"enrollments-tbody\").innerHTML = STATE.enrollments\n      .map(\n        (e) => `\n        <tr>\n          <td><strong>${escapeHtml(e.enrollment_id)}</strong></td>\n          <td>${escapeHtml(e.user_full_name)}</td>\n          <td>${escapeHtml(e.user_email)}</td>\n          <td>${escapeHtml(e.cohort_code)}</td>\n          <td><span class=\"ai_academy-badge ${e.role === \"FACILITATOR\" ? \"ai_academy-badge--info\" : \"ai_academy-badge--success\"}\">${escapeHtml(e.role)}</span></td>\n        </tr>\n      `\n      )\n      .join(\"\");\n  } else {\n    enrSection.style.display = \"none\";\n  }\n}\n\nfunction wireEvents() {\n  $(\"btn-google-signin\").addEventListener(\"click\", async () => {\n    $(\"auth-error\").style.display = \"none\";\n    try {\n      await signInWithPopup(auth, googleProvider);\n    } catch (err) {\n      $(\"auth-error\").style.display = \"block\";\n      $(\"auth-error\").textContent = `Google sign-in failed: ${err.message}`;\n    }\n  });\n\n  $(\"btn-signout\").addEventListener(\"click\", () => signOut(auth));\n  $(\"btn-denied-signout\").addEventListener(\"click\", () => signOut(auth));\n\n  document.querySelectorAll(\"[data-view]\").forEach((btn) => {\n    btn.addEventListener(\"click\", () => showView(btn.dataset.view, btn));\n  });\n\n  $(\"domain-filter\").addEventListener(\"change\", (e) => renderWorkflows(e.target.value));\n  $(\"wf-select\").addEventListener(\"change\", updateCasePreview);\n  $(\"scribe-md-input\").addEventListener(\"input\", liveScanMarkdown);\n  $(\"btn-run-diagnostic\").addEventListener(\"click\", submitDiagnostic);\n}\n\nwireEvents();\n\nonAuthStateChanged(auth, async (user) => {\n  if (!user || !user.email) {\n    showPanel(\"auth-card\");\n    return;\n  }\n\n  const email = user.email.trim().toLowerCase();\n  try {\n    const snap = await getDoc(doc(db, \"enrollment_emails\", email));\n    if (!snap.exists()) {\n      $(\"denied-email\").textContent = user.email;\n      $(\"denied-reason\").textContent =\n        \"Your Google account is not on the active cohort allowlist (Enrollments).\";\n      showPanel(\"denied-card\");\n      return;\n    }\n    await loadPortalData(snap.data());\n    showPanel(\"portal-shell\");\n  } catch (err) {\n    $(\"denied-email\").textContent = user.email;\n    $(\"denied-reason\").textContent =\n      \"Access verification could not be completed (\" + err.message + \").\";\n    showPanel(\"denied-card\");\n  }\n});\n";
 
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Aspen AI">
 <rect width="200" height="200" fill="#FFFFFF"/>
@@ -541,159 +123,11 @@ ${FOOTER}
 `;
 }
 
-const HOME_BODY = `<section class="ai_academy-card ai_academy-card--accent-top" style="margin-bottom: 24px; padding: 32px;">
-<div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 14px;">
-<img src="/logo.png" alt="Aspen AI Logo" width="72" height="72" style="border-radius: 10px; border: 1px solid var(--ai_academy-border); background: #FFFFFF; padding: 4px;" />
-<div>
-<span class="ai_academy-badge ai_academy-badge--info" style="margin-bottom: 8px;">Melbourne, Australia | SME AI Enablement</span>
-<h1 class="ai_academy-page-title" style="font-size: 2rem;">Practical AI Architecture &amp; Workflow Automation</h1>
-</div>
-</div>
-<p class="ai_academy-page-subtitle" style="font-size: 1.05rem; max-width: 820px; margin-bottom: 24px;">
-<strong>Aspen AI</strong> (aspenai.com.au) helps business owners, consultants, and operational teams replace manual bottlenecks with governed, low-code AI workflows built on Google Workspace and modern cloud infrastructure.
-</p>
-<div style="display: flex; gap: 12px; flex-wrap: wrap;">
-<a href="/academy" class="ai_academy-btn ai_academy-btn--primary">Open AI Academy Portal</a>
-<a href="/privacy" class="ai_academy-btn ai_academy-btn--secondary">Privacy Policy</a>
-<a href="/terms" class="ai_academy-btn ai_academy-btn--secondary">Terms of Service</a>
-<a href="mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Advisory%20Enquiry" class="ai_academy-btn ai_academy-btn--secondary">Contact Aspen AI</a>
-</div>
-</section>
+const HOME_BODY = "<section class=\"ai_academy-card ai_academy-card--accent-top\" style=\"margin-bottom: 24px; padding: 32px;\">\n<div style=\"display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 14px;\">\n<img src=\"/logo.png\" alt=\"Aspen AI Logo\" width=\"72\" height=\"72\" style=\"border-radius: 10px; border: 1px solid var(--ai_academy-border); background: #FFFFFF; padding: 4px;\" />\n<div>\n<span class=\"ai_academy-badge ai_academy-badge--info\" style=\"margin-bottom: 8px;\">Melbourne, Australia | SME AI Enablement</span>\n<h1 class=\"ai_academy-page-title\" style=\"font-size: 2rem;\">Practical AI Architecture &amp; Workflow Automation</h1>\n</div>\n</div>\n<p class=\"ai_academy-page-subtitle\" style=\"font-size: 1.05rem; max-width: 820px; margin-bottom: 24px;\">\n<strong>Aspen AI</strong> (aspenai.com.au) helps business owners, consultants, and operational teams replace manual bottlenecks with governed, low-code AI workflows built on Google Workspace and modern cloud infrastructure.\n</p>\n<div style=\"display: flex; gap: 12px; flex-wrap: wrap;\">\n<a href=\"/academy\" class=\"ai_academy-btn ai_academy-btn--primary\">Open AI Academy Portal</a>\n<a href=\"/privacy\" class=\"ai_academy-btn ai_academy-btn--secondary\">Privacy Policy</a>\n<a href=\"/terms\" class=\"ai_academy-btn ai_academy-btn--secondary\">Terms of Service</a>\n<a href=\"mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Advisory%20Enquiry\" class=\"ai_academy-btn ai_academy-btn--secondary\">Contact Aspen AI</a>\n</div>\n</section>\n\n<section class=\"ai_academy-grid\" style=\"margin-bottom: 24px;\">\n<div class=\"ai_academy-card\">\n<div class=\"ai_academy-card__header\">\n<div>\n<h2 class=\"ai_academy-card__title\">Workflow Triage &amp; Automation</h2>\n<div class=\"ai_academy-card__meta\">Process Simplification &amp; Cloud Builds</div>\n</div>\n</div>\n<p>We audit existing operational workflows to remove redundant steps before deploying reliable automations across Google Workspace, Firestore, and cloud APIs.</p>\n<div class=\"ai_academy-card__footer\">\n<span class=\"ai_academy-badge ai_academy-badge--success\">Low-Code &amp; Maintainable</span>\n</div>\n</div>\n\n<div class=\"ai_academy-card\">\n<div class=\"ai_academy-card__header\">\n<div>\n<h2 class=\"ai_academy-card__title\">Aspen AI Academy</h2>\n<div class=\"ai_academy-card__meta\">Structured Training &amp; Prompt Engines</div>\n</div>\n</div>\n<p>Hands-on workshops, reusable skill templates, and guided cohort resources designed to turn everyday practitioners into confident AI operators.</p>\n<div class=\"ai_academy-card__footer\">\n<span class=\"ai_academy-badge ai_academy-badge--info\">Cohort &amp; Client Portal</span>\n</div>\n</div>\n\n<div class=\"ai_academy-card\">\n<div class=\"ai_academy-card__header\">\n<div>\n<h2 class=\"ai_academy-card__title\">Executive &amp; Financial Rigor</h2>\n<div class=\"ai_academy-card__meta\">Chartered Accountant (PwC) &amp; PMP</div>\n</div>\n</div>\n<p>Led by David Scott Stokes, every engagement balances technical speed with commercial viability, risk governance, and measurable return on investment.</p>\n<div class=\"ai_academy-card__footer\">\n<span class=\"ai_academy-badge ai_academy-badge--info\">Commercial Governance</span>\n</div>\n</div>\n</section>\n\n<section class=\"ai_academy-card\">\n<div class=\"ai_academy-card__header\">\n<div>\n<h2 class=\"ai_academy-card__title\">Application Purpose &amp; Google User Data Policy</h2>\n<div class=\"ai_academy-card__meta\">OAuth 2.0 Verification &amp; Security Disclosure</div>\n</div>\n</div>\n<p>\nAspen AI provides authorized productivity tools, client portals, and training platforms that connect with Google accounts via OAuth 2.0. When you sign in or grant Google Workspace permissions, Aspen AI requests access strictly to the specific scopes you approve on the Google consent screen in order to authenticate your session, enroll or manage Academy access, or execute the workflow you request.\n</p>\n<p>\nYour Google user data is never sold, shared for marketing, used for advertising, or used to train generalized AI/ML models, in full adherence to the <a href=\"https://developers.google.com/terms/api-services-user-data-policy\" target=\"_blank\" rel=\"noopener noreferrer\">Google API Services User Data Policy</a> (including Limited Use requirements). Review our <a href=\"/privacy\">Privacy Policy</a> and <a href=\"/terms\">Terms of Service</a>, or contact <a href=\"mailto:david.scott.stokes@aspenai.com.au\">david.scott.stokes@aspenai.com.au</a>.\n</p>\n</section>";
 
-<section class="ai_academy-grid" style="margin-bottom: 24px;">
-<div class="ai_academy-card">
-<div class="ai_academy-card__header">
-<div>
-<h2 class="ai_academy-card__title">Workflow Triage &amp; Automation</h2>
-<div class="ai_academy-card__meta">Process Simplification &amp; Cloud Builds</div>
-</div>
-</div>
-<p>We audit existing operational workflows to remove redundant steps before deploying reliable automations across Google Workspace, Firestore, and cloud APIs.</p>
-<div class="ai_academy-card__footer">
-<span class="ai_academy-badge ai_academy-badge--success">Low-Code &amp; Maintainable</span>
-</div>
-</div>
+const PRIVACY_BODY = "<div class=\"ai_academy-page-header\">\n<div>\n<h1 class=\"ai_academy-page-title\">Privacy Policy</h1>\n<p class=\"ai_academy-page-subtitle\">Effective Date: 13 December 2026</p>\n</div>\n</div>\n<div class=\"ai_academy-card\">\n<p>This Privacy Policy explains how <strong>Aspen AI</strong> (\"we\", \"our\", \"us\") collects, uses, stores, and protects information when you visit <a href=\"https://aspenai.com.au\">https://aspenai.com.au</a> (and associated subdomains such as <a href=\"https://auth.aspenai.com.au\">https://auth.aspenai.com.au</a>) or authorize access to your Google account via Google OAuth 2.0.</p>\n<h2>1. Information We Access</h2>\n<ul>\n<li><strong>Account Information:</strong> Basic profile information (such as your name, email address, and profile identifier) when you sign in with Google OAuth.</li>\n<li><strong>Authorized Google Service Data:</strong> Only the specific Google Workspace or account data corresponding to the OAuth scopes you explicitly consent to on the Google authorization screen, solely to perform the workflow or service action you request.</li>\n<li><strong>Operational Logs:</strong> Minimal technical request metadata (such as timestamps and HTTP status codes) needed to maintain security, reliability, and abuse prevention.</li>\n</ul>\n<h2>2. How We Use Information</h2>\n<p>We use accessed information strictly to:</p>\n<ul>\n<li>Authenticate your identity and manage authorized access to Aspen AI portals and tools.</li>\n<li>Execute the specific consulting, training, or productivity workflows that you initiate.</li>\n<li>Maintain platform security, diagnose technical issues, and comply with applicable law.</li>\n</ul>\n<h2>3. Google API Services User Data Policy (Limited Use)</h2>\n<p>Aspen AI's use and transfer to any other app of information received from Google APIs will adhere to the <a href=\"https://developers.google.com/terms/api-services-user-data-policy\" target=\"_blank\" rel=\"noopener noreferrer\">Google API Services User Data Policy</a>, including the Limited Use requirements:</p>\n<ul>\n<li>We do <strong>not</strong> sell Google user data or share it with third parties for advertising, data brokering, or marketing.</li>\n<li>We do <strong>not</strong> use Google Workspace or Google user data to train generalized artificial intelligence or machine learning models.</li>\n<li>Human access to Google user data does not occur unless you give explicit affirmative consent for support or troubleshooting, it is necessary for security or legal compliance, or data is aggregated and anonymized for internal operations.</li>\n</ul>\n<h2>4. Data Storage, Retention &amp; Deletion</h2>\n<p>All traffic between your browser, Google OAuth, and Aspen AI is encrypted using HTTPS/TLS. OAuth tokens and any operational records are retained only as long as necessary to provide the requested functionality. You may revoke Aspen AI's access at any time via your <a href=\"https://myaccount.google.com/permissions\" target=\"_blank\" rel=\"noopener noreferrer\">Google Account Permissions</a> page, or request deletion of your stored data by emailing <a href=\"mailto:david.scott.stokes@aspenai.com.au\">david.scott.stokes@aspenai.com.au</a>.</p>\n<h2>5. Contact Us</h2>\n<p>For privacy questions, Australian Privacy Principles (APP) inquiries, or data deletion requests, contact David Scott Stokes at <a href=\"mailto:david.scott.stokes@aspenai.com.au\">david.scott.stokes@aspenai.com.au</a>.</p>\n</div>";
 
-<div class="ai_academy-card">
-<div class="ai_academy-card__header">
-<div>
-<h2 class="ai_academy-card__title">Aspen AI Academy</h2>
-<div class="ai_academy-card__meta">Structured Training &amp; Prompt Engines</div>
-</div>
-</div>
-<p>Hands-on workshops, reusable skill templates, and guided cohort resources designed to turn everyday practitioners into confident AI operators.</p>
-<div class="ai_academy-card__footer">
-<span class="ai_academy-badge ai_academy-badge--info">Cohort &amp; Client Portal</span>
-</div>
-</div>
-
-<div class="ai_academy-card">
-<div class="ai_academy-card__header">
-<div>
-<h2 class="ai_academy-card__title">Executive &amp; Financial Rigor</h2>
-<div class="ai_academy-card__meta">Chartered Accountant (PwC) &amp; PMP</div>
-</div>
-</div>
-<p>Led by David Scott Stokes, every engagement balances technical speed with commercial viability, risk governance, and measurable return on investment.</p>
-<div class="ai_academy-card__footer">
-<span class="ai_academy-badge ai_academy-badge--info">Commercial Governance</span>
-</div>
-</div>
-</section>
-
-<section class="ai_academy-card">
-<div class="ai_academy-card__header">
-<div>
-<h2 class="ai_academy-card__title">Application Purpose &amp; Google User Data Policy</h2>
-<div class="ai_academy-card__meta">OAuth 2.0 Verification &amp; Security Disclosure</div>
-</div>
-</div>
-<p>
-Aspen AI provides authorized productivity tools, client portals, and training platforms that connect with Google accounts via OAuth 2.0. When you sign in or grant Google Workspace permissions, Aspen AI requests access strictly to the specific scopes you approve on the Google consent screen in order to authenticate your session, enroll or manage Academy access, or execute the workflow you request.
-</p>
-<p>
-Your Google user data is never sold, shared for marketing, used for advertising, or used to train generalized AI/ML models, in full adherence to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a> (including Limited Use requirements). Review our <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Service</a>, or contact <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a>.
-</p>
-</section>`;
-
-const PRIVACY_BODY = `<div class="ai_academy-page-header">
-<div>
-<h1 class="ai_academy-page-title">Privacy Policy</h1>
-<p class="ai_academy-page-subtitle">Effective Date: 13 December 2026</p>
-</div>
-</div>
-<div class="ai_academy-card">
-<p>This Privacy Policy explains how <strong>Aspen AI</strong> ("we", "our", "us") collects, uses, stores, and protects information when you visit <a href="https://aspenai.com.au">https://aspenai.com.au</a> (and associated subdomains such as <a href="https://auth.aspenai.com.au">https://auth.aspenai.com.au</a>) or authorize access to your Google account via Google OAuth 2.0.</p>
-<h2>1. Information We Access</h2>
-<ul>
-<li><strong>Account Information:</strong> Basic profile information (such as your name, email address, and profile identifier) when you sign in with Google OAuth.</li>
-<li><strong>Authorized Google Service Data:</strong> Only the specific Google Workspace or account data corresponding to the OAuth scopes you explicitly consent to on the Google authorization screen, solely to perform the workflow or service action you request.</li>
-<li><strong>Operational Logs:</strong> Minimal technical request metadata (such as timestamps and HTTP status codes) needed to maintain security, reliability, and abuse prevention.</li>
-</ul>
-<h2>2. How We Use Information</h2>
-<p>We use accessed information strictly to:</p>
-<ul>
-<li>Authenticate your identity and manage authorized access to Aspen AI portals and tools.</li>
-<li>Execute the specific consulting, training, or productivity workflows that you initiate.</li>
-<li>Maintain platform security, diagnose technical issues, and comply with applicable law.</li>
-</ul>
-<h2>3. Google API Services User Data Policy (Limited Use)</h2>
-<p>Aspen AI's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements:</p>
-<ul>
-<li>We do <strong>not</strong> sell Google user data or share it with third parties for advertising, data brokering, or marketing.</li>
-<li>We do <strong>not</strong> use Google Workspace or Google user data to train generalized artificial intelligence or machine learning models.</li>
-<li>Human access to Google user data does not occur unless you give explicit affirmative consent for support or troubleshooting, it is necessary for security or legal compliance, or data is aggregated and anonymized for internal operations.</li>
-</ul>
-<h2>4. Data Storage, Retention &amp; Deletion</h2>
-<p>All traffic between your browser, Google OAuth, and Aspen AI is encrypted using HTTPS/TLS. OAuth tokens and any operational records are retained only as long as necessary to provide the requested functionality. You may revoke Aspen AI's access at any time via your <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google Account Permissions</a> page, or request deletion of your stored data by emailing <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a>.</p>
-<h2>5. Contact Us</h2>
-<p>For privacy questions, Australian Privacy Principles (APP) inquiries, or data deletion requests, contact David Scott Stokes at <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a>.</p>
-</div>`;
-
-const TERMS_BODY = `<div class="ai_academy-page-header">
-<div>
-<h1 class="ai_academy-page-title">Terms of Service</h1>
-<p class="ai_academy-page-subtitle">Effective Date: 13 December 2026</p>
-</div>
-</div>
-<div class="ai_academy-card">
-<p>By accessing or using services provided by <strong>Aspen AI</strong> through <a href="https://aspenai.com.au">https://aspenai.com.au</a> (and associated subdomains such as <a href="https://auth.aspenai.com.au">https://auth.aspenai.com.au</a>), you agree to these Terms of Service.</p>
-<h2>1. Services</h2>
-<p>Aspen AI provides AI consulting, training (including Aspen AI Academy), and authorized productivity and workflow integrations. Certain features allow you to authenticate or connect third-party services such as Google OAuth 2.0.</p>
-<h2>2. Acceptable Use</h2>
-<ul>
-<li>You must only connect accounts and data that you are authorized to access and use.</li>
-<li>You agree not to misuse the service, attempt unauthorized access, or interfere with platform availability or security.</li>
-</ul>
-<h2>3. Third-Party Services &amp; Privacy</h2>
-<p>Integrations with Google services are governed by your Google account permissions and Google's own terms and policies, in addition to our <a href="/privacy">Privacy Policy</a>.</p>
-<h2>4. Disclaimer &amp; Limitation of Liability</h2>
-<p>Except as required by applicable law (including non-excludable consumer guarantees under the Australian Consumer Law), services and integrations are provided "as is" without warranties of uninterrupted availability. To the maximum extent permitted by law, Aspen AI is not liable for indirect or consequential damages arising from use of the site or integrations.</p>
-<h2>5. Changes &amp; Contact</h2>
-<p>We may update these Terms from time to time by posting the revised version on this page. Questions may be directed to <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a>.</p>
-</div>`;
-
-const ACADEMY_BODY = `<div class="ai_academy-page-header">
-<div>
-<h1 class="ai_academy-page-title">AI Academy</h1>
-<p class="ai_academy-page-subtitle">Structured training, prompt engines, and cohort resources</p>
-</div>
-<a class="ai_academy-btn ai_academy-btn--primary" href="mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Academy%20Enquiry">Register interest</a>
-</div>
-<div class="ai_academy-card ai_academy-card--accent-top">
-<span class="ai_academy-badge ai_academy-badge--warning">Coming soon</span>
-<h2>Academy Portal</h2>
-<p>The Aspen AI Academy portal is currently in preparation. It will host hands-on workshops, reusable skill templates, and guided cohort resources for practitioners moving from ad-hoc AI use to governed, repeatable workflows.</p>
-<h2>What to expect</h2>
-<ul>
-<li>Practical modules on workflow triage, prompt design, and low-code automation.</li>
-<li>Reusable templates and checklists you can apply to your own operations.</li>
-<li>Guided cohort sessions with review of your live workflows.</li>
-</ul>
-<h2>Get early access</h2>
-<p>To register your interest or join the next cohort, email <a href="mailto:david.scott.stokes@aspenai.com.au?subject=Aspen%20AI%20Academy%20Enquiry">david.scott.stokes@aspenai.com.au</a>.</p>
-<p><a class="ai_academy-btn ai_academy-btn--secondary" href="/">Back to home</a></p>
-</div>`;
+const TERMS_BODY = "<div class=\"ai_academy-page-header\">\n<div>\n<h1 class=\"ai_academy-page-title\">Terms of Service</h1>\n<p class=\"ai_academy-page-subtitle\">Effective Date: 13 December 2026</p>\n</div>\n</div>\n<div class=\"ai_academy-card\">\n<p>By accessing or using services provided by <strong>Aspen AI</strong> through <a href=\"https://aspenai.com.au\">https://aspenai.com.au</a> (and associated subdomains such as <a href=\"https://auth.aspenai.com.au\">https://auth.aspenai.com.au</a>), you agree to these Terms of Service.</p>\n<h2>1. Services</h2>\n<p>Aspen AI provides AI consulting, training (including Aspen AI Academy), and authorized productivity and workflow integrations. Certain features allow you to authenticate or connect third-party services such as Google OAuth 2.0.</p>\n<h2>2. Acceptable Use</h2>\n<ul>\n<li>You must only connect accounts and data that you are authorized to access and use.</li>\n<li>You agree not to misuse the service, attempt unauthorized access, or interfere with platform availability or security.</li>\n</ul>\n<h2>3. Third-Party Services &amp; Privacy</h2>\n<p>Integrations with Google services are governed by your Google account permissions and Google's own terms and policies, in addition to our <a href=\"/privacy\">Privacy Policy</a>.</p>\n<h2>4. Disclaimer &amp; Limitation of Liability</h2>\n<p>Except as required by applicable law (including non-excludable consumer guarantees under the Australian Consumer Law), services and integrations are provided \"as is\" without warranties of uninterrupted availability. To the maximum extent permitted by law, Aspen AI is not liable for indirect or consequential damages arising from use of the site or integrations.</p>\n<h2>5. Changes &amp; Contact</h2>\n<p>We may update these Terms from time to time by posting the revised version on this page. Questions may be directed to <a href=\"mailto:david.scott.stokes@aspenai.com.au\">david.scott.stokes@aspenai.com.au</a>.</p>\n</div>";
 
 const NOT_FOUND_BODY = `<div class="ai_academy-page-header">
 <div>
@@ -708,7 +142,7 @@ const NOT_FOUND_BODY = `<div class="ai_academy-page-header">
 
 const PAGES = {
   "/": layout("Practical AI Architecture, Workflow Automation & Academy", "/", HOME_BODY, "/"),
-  "/academy": layout("AI Academy", "/academy", ACADEMY_BODY, "/academy"),
+  "/academy": ACADEMY_HTML,
   "/privacy": layout("Privacy Policy", "/privacy", PRIVACY_BODY, "/privacy"),
   "/terms": layout("Terms of Service", "/terms", TERMS_BODY, "/terms"),
 };
@@ -750,20 +184,14 @@ const handler = {
     if (path === "/logo.png") {
       return new Response(method === "HEAD" ? null : LOGO_PNG, {
         status: 200,
-        headers: {
-          "Content-Type": "image/png",
-          "Cache-Control": "public, max-age=86400",
-        },
+        headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" },
       });
     }
 
     if (path === "/logo.svg") {
       return new Response(method === "HEAD" ? null : LOGO_SVG, {
         status: 200,
-        headers: {
-          "Content-Type": "image/svg+xml; charset=utf-8",
-          "Cache-Control": "public, max-age=86400",
-        },
+        headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "public, max-age=86400" },
       });
     }
 
@@ -771,6 +199,13 @@ const handler = {
       return new Response(method === "HEAD" ? null : CSS, {
         status: 200,
         headers: { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=300" },
+      });
+    }
+
+    if (path === "/js/academy.js") {
+      return new Response(method === "HEAD" ? null : ACADEMY_JS, {
+        status: 200,
+        headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=300" },
       });
     }
 

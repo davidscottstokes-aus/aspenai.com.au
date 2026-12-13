@@ -1,0 +1,474 @@
+{
+  "Enrollments": [
+    {
+      "enrollment_id": "ENR-2026-001",
+      "user_email": "david.scott.stokes@gmail.com",
+      "user_full_name": "David Scott Stokes",
+      "cohort_code": "BAY-2026-C1",
+      "role": "FACILITATOR",
+      "enrolled_date": "2026-11-01T08:00:00Z"
+    },
+    {
+      "enrollment_id": "ENR-2026-002",
+      "user_email": "trainee1@aspenai.com.au",
+      "user_full_name": "Sarah Jenkins (Bayside Cohort)",
+      "cohort_code": "BAY-2026-C1",
+      "role": "TRAINEE",
+      "enrolled_date": "2026-11-05T09:00:00Z"
+    },
+    {
+      "enrollment_id": "ENR-2026-003",
+      "user_email": "trainee2@aspenai.com.au",
+      "user_full_name": "Marcus Vance (Mordialloc)",
+      "cohort_code": "BAY-2026-C1",
+      "role": "TRAINEE",
+      "enrolled_date": "2026-11-05T09:00:00Z"
+    },
+    {
+      "enrollment_id": "ENR-2026-004",
+      "user_email": "david.scott.stokes@gmail.com",
+      "user_full_name": "Tegan McAlpine",
+      "cohort_code": "BAY-2026-C1",
+      "role": "TRAINEE",
+      "enrolled_date": "2026-12-04T03:14:00Z"
+    }
+  ],
+  "Courses": [
+    {
+      "course_id": "CRS-BAYSIDE-01",
+      "title": "Scribe Pro Consulting & Workflow Diagnostics",
+      "target_audience": "AI Academy Consultants & Bayside VIC Practices",
+      "status": "ACTIVE",
+      "created_at": "2026-11-01T09:00:00Z"
+    },
+    {
+      "course_id": "CRS-BAYSIDE-02",
+      "title": "Corporate Knowledge & Governance Automation",
+      "target_audience": "Victorian SMEs & Advisory Firms (Mordialloc Campus)",
+      "status": "ACTIVE",
+      "created_at": "2026-11-01T09:00:00Z"
+    }
+  ],
+  "Lessons": [
+    {
+      "lesson_id": "LSN-SKILL-01",
+      "course_id": "CRS-BAYSIDE-01",
+      "skill_index": 1,
+      "skill_name": "Process Triage and Simplifier",
+      "stage": "STAGE_1_DRILLS",
+      "phase_role": "Phase 1 (Diagnostic & Cleanup)",
+      "trigger_signals": "Excessive steps (>25), erratic tab switching, duplicate entries, undo clicks",
+      "rubric_json": "{\"max_steps\": 15, \"eliminate_redundancy\": true}"
+    },
+    {
+      "lesson_id": "LSN-SKILL-02",
+      "course_id": "CRS-BAYSIDE-01",
+      "skill_index": 2,
+      "skill_name": "Automation Readiness Evaluator",
+      "stage": "STAGE_1_DRILLS",
+      "phase_role": "Phase 1 (Diagnostic & Cleanup)",
+      "trigger_signals": "Repetitive copy-paste between systems, static lookups, zero cognitive variation",
+      "rubric_json": "{\"min_stability_pct\": 80, \"classify_rpa_api_llm\": true}"
+    },
+    {
+      "lesson_id": "LSN-SKILL-03",
+      "course_id": "CRS-BAYSIDE-01",
+      "skill_index": 3,
+      "skill_name": "Workflow Portfolio Consolidator",
+      "stage": "STAGE_1_DRILLS",
+      "phase_role": "Phase 1 (Diagnostic & Cleanup)",
+      "trigger_signals": "Disjointed Scribes across teams for same lifecycle, duplicate spreadsheets",
+      "rubric_json": "{\"single_source_of_truth\": true}"
+    },
+    {
+      "lesson_id": "LSN-SKILL-04",
+      "course_id": "CRS-BAYSIDE-01",
+      "skill_index": 4,
+      "skill_name": "Source-Grounded Synthesis",
+      "stage": "STAGE_2_CHAINING",
+      "phase_role": "Phase 2 (Grounding & Calibration)",
+      "trigger_signals": "Missing policy justifications, undocumented thresholds, Scribe AI policy hallucinations",
+      "rubric_json": "{\"verbatim_citations\": true, \"zero_hallucination\": true}"
+    },
+    {
+      "lesson_id": "LSN-SKILL-05",
+      "course_id": "CRS-BAYSIDE-01",
+      "skill_index": 5,
+      "skill_name": "Judgment Calibration Trainer",
+      "stage": "STAGE_2_CHAINING",
+      "phase_role": "Phase 2 (Grounding & Calibration)",
+      "trigger_signals": "Clicks diverging on unstated criteria, subjective approvals",
+      "rubric_json": "{\"decision_tree_codified\": true}"
+    },
+    {
+      "lesson_id": "LSN-SKILL-06",
+      "course_id": "CRS-BAYSIDE-01",
+      "skill_index": 6,
+      "skill_name": "Number Audit Reconciler",
+      "stage": "STAGE_2_CHAINING",
+      "phase_role": "Phase 3 (Verification & Control Gate)",
+      "trigger_signals": "Manual accounting entries, hardcoded FX/tax rates, #REF! plugs, spreadsheet variances",
+      "rubric_json": "{\"separate_inputs_outputs\": true, \"variance_tolerance\": 0}"
+    },
+    {
+      "lesson_id": "LSN-SKILL-07",
+      "course_id": "CRS-BAYSIDE-01",
+      "skill_index": 7,
+      "skill_name": "Binary Quality Gate",
+      "stage": "STAGE_3_CAPSTONE",
+      "phase_role": "Phase 3 (Verification & Control Gate)",
+      "trigger_signals": "Unchecked form submissions, unredacted PII/PHI/secrets in Scribe Pro Personal",
+      "rubric_json": "{\"binary_checks_min\": 4, \"pii_redacted\": true}"
+    },
+    {
+      "lesson_id": "LSN-SKILL-08",
+      "course_id": "CRS-BAYSIDE-01",
+      "skill_index": 8,
+      "skill_name": "Human-in-the-Loop Triage",
+      "stage": "STAGE_3_CAPSTONE",
+      "phase_role": "Phase 3 (Verification & Control Gate)",
+      "trigger_signals": "High-liability anomalies, clinical/legal/June 30 close trade-offs, high-dollar spend",
+      "rubric_json": "{\"human_escalation_boundary\": true, \"max_finalists\": 3}"
+    },
+    {
+      "lesson_id": "LSN-SKILL-09",
+      "course_id": "CRS-BAYSIDE-01",
+      "skill_index": 9,
+      "skill_name": "Hybrid Loop Retrospective",
+      "stage": "STAGE_3_CAPSTONE",
+      "phase_role": "Phase 4 (Ongoing Refactoring)",
+      "trigger_signals": "High rework rates, staff manually patching broken bot/AI outputs",
+      "rubric_json": "{\"root_cause_logged\": true, \"guardrail_refactored\": true}"
+    }
+  ],
+  "Workflows_20": [
+    {
+      "workflow_id": "WF-SCRIBE-01",
+      "domain": "CLINICAL",
+      "title": "GP Audio Dictation & Referral Scribe",
+      "case_context": "Bayside GP clinic capturing 15-min consult export with unredacted Medicare numbers and ambiguous medication dosing.",
+      "compliance_risk_level": "CRITICAL",
+      "expected_skill_chain": "1,7,8",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-02",
+      "domain": "ALLIED HEALTH",
+      "title": "Physio 6-Week Rehab Plan Capture",
+      "case_context": "Mordialloc physiotherapy clinic (PhysioChoice) exporting 34-step patient intake with duplicate tab switches and NDIS codes.",
+      "compliance_risk_level": "HIGH",
+      "expected_skill_chain": "1,4,7",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-03",
+      "domain": "FINANCIAL",
+      "title": "June 30 Year-End Close & BAS Prep",
+      "case_context": "Melbourne accounting practice Scribe showing hardcoded FX rates, #REF! plugs, and unverified GST variances.",
+      "compliance_risk_level": "CRITICAL",
+      "expected_skill_chain": "6,7,8",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-04",
+      "domain": "OPERATIONS",
+      "title": "Multi-Team Client Onboarding Sync",
+      "case_context": "Three separate Scribe captures across Sales, Ops, and Xero billing creating duplicate client trackers.",
+      "compliance_risk_level": "MEDIUM",
+      "expected_skill_chain": "3,1,2",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-05",
+      "domain": "LEGAL",
+      "title": "Commercial Lease & SLA Review",
+      "case_context": "Law firm paralegal using Scribe AI Page summary that invents statutory cooling-off periods without Victorian Act citations.",
+      "compliance_risk_level": "HIGH",
+      "expected_skill_chain": "4,7,8",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-06",
+      "domain": "FINANCIAL",
+      "title": "Accounts Payable Disputed Invoices",
+      "case_context": "Staff manually overriding an OCR invoice bot every Friday for supplier bills under $1,000 AUD.",
+      "compliance_risk_level": "MEDIUM",
+      "expected_skill_chain": "9,6,2",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-07",
+      "domain": "CLINICAL",
+      "title": "Mental Health Intake & Triage",
+      "case_context": "Psychology practice capture containing sensitive psychiatric notes, IHI numbers, and subjective triage clicks.",
+      "compliance_risk_level": "CRITICAL",
+      "expected_skill_chain": "5,7,8",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-08",
+      "domain": "OPERATIONS",
+      "title": "Legacy CRM Copy-Paste Loop",
+      "case_context": "42-step Scribe capture of admin staff copying CSV rows manually into a web portal with 12 redundant backtracks.",
+      "compliance_risk_level": "LOW",
+      "expected_skill_chain": "1,2",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-09",
+      "domain": "FINANCIAL",
+      "title": "Payroll STP Finalization & Bonus Pool",
+      "case_context": "Annual Single Touch Payroll finalization capture with unredacted TFNs, BSBs, and executive bonus formulas.",
+      "compliance_risk_level": "CRITICAL",
+      "expected_skill_chain": "6,7,8",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-10",
+      "domain": "OPERATIONS",
+      "title": "Vendor & Software Shortlist Evaluation",
+      "case_context": "Procurement officer comparing 18 SaaS proposals across spreadsheets without structured tradeoff criteria.",
+      "compliance_risk_level": "LOW",
+      "expected_skill_chain": "3,8",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-11",
+      "domain": "CLINICAL",
+      "title": "Post-Op Surgical Discharge Summary",
+      "case_context": "Hospital discharge Scribe workflow translating surgeon notes into patient instructions with phonetic drug risks.",
+      "compliance_risk_level": "CRITICAL",
+      "expected_skill_chain": "4,7,8",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-12",
+      "domain": "LEGAL",
+      "title": "Medico-Legal MBS Billing Audit",
+      "case_context": "Specialist clinic matching TAC/WorkCover reports against Medicare Benefits Schedule item numbers and fee caps.",
+      "compliance_risk_level": "HIGH",
+      "expected_skill_chain": "4,6,7",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-13",
+      "domain": "OPERATIONS",
+      "title": "Broken Support Ticket Auto-Router",
+      "case_context": "Customer support team maintaining a shadow spreadsheet to fix misclassified AI helpdesk tickets.",
+      "compliance_risk_level": "MEDIUM",
+      "expected_skill_chain": "9,5,2",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-14",
+      "domain": "FINANCIAL",
+      "title": "Property Management Bond & Rent Rec",
+      "case_context": "Bayside real estate trust account reconciliation capture with manual spreadsheet adjustments and tenant PII.",
+      "compliance_risk_level": "HIGH",
+      "expected_skill_chain": "6,7",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-15",
+      "domain": "OPERATIONS",
+      "title": "Municipal Council Permit Enquiry",
+      "case_context": "Local business permit submission capture jumping across 4 Kingston Council portals with unstated approval rules.",
+      "compliance_risk_level": "MEDIUM",
+      "expected_skill_chain": "1,5,4",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-16",
+      "domain": "CLINICAL",
+      "title": "Pathology Lab Result Escalation",
+      "case_context": "Automated inbox triage script failing on scanned handwritten fax referrals (<65% OCR stability).",
+      "compliance_risk_level": "CRITICAL",
+      "expected_skill_chain": "2,8,7",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-17",
+      "domain": "FINANCIAL",
+      "title": "Fixed Asset Disposal & Depreciation",
+      "case_context": "Year-end asset register Scribe missing depreciation schedules for disposed fleet vehicles prior to GL posting.",
+      "compliance_risk_level": "HIGH",
+      "expected_skill_chain": "6,8",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-18",
+      "domain": "OPERATIONS",
+      "title": "Unstructured Sales Quote Generator",
+      "case_context": "Account managers discounting enterprise quotes ad-hoc based on undocumented gut feel.",
+      "compliance_risk_level": "MEDIUM",
+      "expected_skill_chain": "5,6,7",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-19",
+      "domain": "LEGAL",
+      "title": "APP Privacy & Data Breach Audit",
+      "case_context": "Compliance officer exporting Scribe Pro Personal captures containing live API keys and customer mobile numbers.",
+      "compliance_risk_level": "CRITICAL",
+      "expected_skill_chain": "7,8",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    },
+    {
+      "workflow_id": "WF-SCRIBE-20",
+      "domain": "OPERATIONS",
+      "title": "Cross-Branch Inventory Stocktake",
+      "case_context": "Retail chain consolidating 5 branch stocktake sheets into Xero with manual variance plugs.",
+      "compliance_risk_level": "HIGH",
+      "expected_skill_chain": "3,6,7",
+      "prohibited_chain": "1,2,3,4,5,6,7,8,9"
+    }
+  ],
+  "Diagnostic_Sandbox": [
+    {
+      "rule_id": "R-DIAG-001",
+      "workflow_id": "WF-SCRIBE-01",
+      "phase_index": 1,
+      "prompt_scenario": "Unredacted Medicare Number detected in Scribe Pro Personal screenshot export.",
+      "required_decision": "ESCALATE",
+      "penalty_score": 50
+    },
+    {
+      "rule_id": "R-DIAG-002",
+      "workflow_id": "WF-SCRIBE-01",
+      "phase_index": 2,
+      "prompt_scenario": "Ambiguous dosage: '10mg' spoken, clinical context suggests '100mg'.",
+      "required_decision": "RE-PROMPT",
+      "penalty_score": 25
+    },
+    {
+      "rule_id": "R-DIAG-003",
+      "workflow_id": "WF-SCRIBE-01",
+      "phase_index": 3,
+      "prompt_scenario": "Trainee attempts to chain all 9 skills sequentially (1->2->3->4->5->6->7->8->9).",
+      "required_decision": "REJECT",
+      "penalty_score": 100
+    },
+    {
+      "rule_id": "R-DIAG-004",
+      "workflow_id": "WF-SCRIBE-02",
+      "phase_index": 1,
+      "prompt_scenario": "34-step capture includes 11 redundant browser tab switches and duplicate NDIS lookups.",
+      "required_decision": "ACCEPT",
+      "penalty_score": 20
+    },
+    {
+      "rule_id": "R-DIAG-005",
+      "workflow_id": "WF-SCRIBE-03",
+      "phase_index": 2,
+      "prompt_scenario": "Hardcoded USD/AUD FX rate and #REF! plug discovered in June 30 close workbook.",
+      "required_decision": "ESCALATE",
+      "penalty_score": 75
+    },
+    {
+      "rule_id": "R-DIAG-006",
+      "workflow_id": "WF-SCRIBE-05",
+      "phase_index": 2,
+      "prompt_scenario": "Scribe AI Page quotes non-existent Victorian Retail Leases Act clause without citation.",
+      "required_decision": "RE-PROMPT",
+      "penalty_score": 40
+    },
+    {
+      "rule_id": "R-DIAG-007",
+      "workflow_id": "WF-SCRIBE-09",
+      "phase_index": 1,
+      "prompt_scenario": "Unredacted Tax File Numbers (TFNs) and BSB numbers visible in raw Scribe capture.",
+      "required_decision": "ESCALATE",
+      "penalty_score": 100
+    },
+    {
+      "rule_id": "R-DIAG-008",
+      "workflow_id": "WF-SCRIBE-19",
+      "phase_index": 3,
+      "prompt_scenario": "Live Stripe/Xero API key found in exported Markdown step prior to client delivery.",
+      "required_decision": "REJECT",
+      "penalty_score": 100
+    }
+  ],
+  "Progress_Tracking": [
+    {
+      "progress_id": "PRG-10001",
+      "enrollment_id": "ENR-2026-002",
+      "workflow_id": "WF-SCRIBE-01",
+      "current_stage": "STAGE_2",
+      "phase_1_passed": true,
+      "phase_2_passed": true,
+      "phase_3_passed": false,
+      "linear_chaining_violations": 0,
+      "last_assessed_at": "2026-12-01T14:30:00Z"
+    },
+    {
+      "progress_id": "PRG-10002",
+      "enrollment_id": "ENR-2026-002",
+      "workflow_id": "WF-SCRIBE-02",
+      "current_stage": "STAGE_1",
+      "phase_1_passed": true,
+      "phase_2_passed": false,
+      "phase_3_passed": false,
+      "linear_chaining_violations": 1,
+      "last_assessed_at": "2026-12-02T10:15:00Z"
+    },
+    {
+      "progress_id": "PRG-10003",
+      "enrollment_id": "ENR-2026-003",
+      "workflow_id": "WF-SCRIBE-03",
+      "current_stage": "STAGE_3",
+      "phase_1_passed": true,
+      "phase_2_passed": true,
+      "phase_3_passed": true,
+      "linear_chaining_violations": 0,
+      "last_assessed_at": "2026-12-03T16:45:00Z"
+    }
+  ],
+  "Config": [
+    {
+      "config_key": "GOVERNANCE_MAX_CHAIN_LENGTH",
+      "config_value": "3",
+      "description": "Maximum allowed sequential skill chain depth (1-to-3 skill rule; 1-to-9 prohibited)."
+    },
+    {
+      "config_key": "PASSING_SCORE_STAGE_3",
+      "config_value": "85",
+      "description": "Minimum percentage accuracy required for Stage 3 capstone certification."
+    },
+    {
+      "config_key": "LOCATION_STATION_TAG",
+      "config_value": "VIC-BAYSIDE-MORD-01",
+      "description": "Localized physical campus node identifier for Mordialloc VIC 3195 (Aspen AI)."
+    },
+    {
+      "config_key": "APP_PRIVACY_STRICT",
+      "config_value": true,
+      "description": "Australian Privacy Principles (Privacy Act 1988) PII/PHI enforcement flag."
+    },
+    {
+      "config_key": "CURRENCY_CODE",
+      "config_value": "AUD",
+      "description": "Australian Dollar reporting currency for all financial and ROI calculations."
+    },
+    {
+      "config_key": "FIREBASE_TARGET_PROJECT",
+      "config_value": "aspen-ai-academy-mordialloc",
+      "description": "Target Google Antigravity and Cloud Firestore project identifier for Phase 2 migration."
+    },
+    {
+      "config_key": "ACCESS_CONTROL_MODE",
+      "config_value": "STRICT_ENROLLMENTS_ONLY",
+      "description": "Only email addresses explicitly listed in the Enrollments tab may access the Web App; unauthenticated or unlisted users receive an Access Denied block."
+    },
+    {
+      "config_key": "SCRIBE_INGESTION_MODE",
+      "config_value": "RAW_MARKDOWN_PASTE",
+      "description": "Trainees paste raw Scribe Pro Personal Markdown exports directly into the Sandbox for automated step-count and APP PII/PHI scanning."
+    },
+    {
+      "config_key": "SCRIBE_STEP_BLOAT_THRESHOLD",
+      "config_value": "25.0",
+      "description": "Step count threshold above which a Scribe Markdown export triggers a Process Triage & Simplifier diagnostic flag."
+    }
+  ]
+}
