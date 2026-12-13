@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "aspen-ai-auth",
+  "name": "aspenai-com-au",
   "main": "worker.js",
   "compatibility_date": "2026-12-13",
   "observability": {
