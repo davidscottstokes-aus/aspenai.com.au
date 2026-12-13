@@ -13,6 +13,10 @@ import {
   getDoc,
   getDocs,
   addDoc,
+  setDoc,
+  updateDoc,
+  query,
+  where,
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -33,11 +37,14 @@ googleProvider.setCustomParameters({ prompt: "select_account" });
 
 const STATE = {
   profile: null,
+  isFacilitator: false,
   lessons: [],
   workflows: [],
   sandboxRules: [],
   progress: [],
   enrollments: [],
+  emailProfiles: [],
+  facilitatorSkill: null,
   config: {},
 };
 
@@ -105,13 +112,19 @@ async function loadPortalData(profile) {
   const isFacilitator =
     Array.isArray(profile.roles) &&
     (profile.roles.includes("FACILITATOR") || profile.roles.includes("ADMIN"));
+  STATE.isFacilitator = isFacilitator;
+
+  const normalizedEmail = String(profile.email || auth.currentUser?.email || "").trim().toLowerCase();
+  const progressPromise = isFacilitator
+    ? getDocs(collection(db, "progress_tracking"))
+    : getDocs(query(collection(db, "progress_tracking"), where("user_email", "==", normalizedEmail)));
 
   const [lessonsSnap, wfSnap, rulesSnap, cfgSnap, progSnap] = await Promise.all([
     getDocs(collection(db, "lessons")),
     getDocs(collection(db, "workflows")),
     getDocs(collection(db, "diagnostic_sandbox")),
     getDocs(collection(db, "config")),
-    getDocs(collection(db, "progress_tracking")),
+    progressPromise,
   ]);
 
   STATE.lessons = lessonsSnap.docs
@@ -135,30 +148,54 @@ async function loadPortalData(profile) {
     .sort((a, b) => String(b.last_assessed_at).localeCompare(String(a.last_assessed_at)));
 
   if (isFacilitator) {
-    const enrSnap = await getDocs(collection(db, "enrollments"));
+    const [enrSnap, emailSnap, facSkillSnap] = await Promise.all([
+      getDocs(collection(db, "enrollments")),
+      getDocs(collection(db, "enrollment_emails")),
+      getDocs(collection(db, "facilitator_skills")),
+    ]);
     STATE.enrollments = enrSnap.docs
       .map((d) => d.data())
       .sort((a, b) => String(a.enrollment_id).localeCompare(String(b.enrollment_id)));
+    STATE.emailProfiles = emailSnap.docs
+      .map((d) => d.data())
+      .sort((a, b) => String(a.email).localeCompare(String(b.email)));
+    STATE.facilitatorSkill = facSkillSnap.docs[0]?.data() || null;
   } else {
     STATE.enrollments = [];
+    STATE.emailProfiles = [];
+    STATE.facilitatorSkill = null;
   }
 
   renderHeaderMeta();
+  renderDiyCard();
   renderSkills();
   renderWorkflows();
   renderSandboxOptions();
+  renderFacilitatorWalkthrough();
   renderFacilitator();
 }
 
 function renderHeaderMeta() {
   const p = STATE.profile;
   const campus = STATE.config.LOCATION_STATION_TAG || "VIC-BAYSIDE-MORD-01";
+  const trackLabel =
+    p.client_type === "TYPE_3_DIY" || p.diy_zip_enabled
+      ? (STATE.isFacilitator ? "FACILITATOR + DIY" : "Type 3 DIY ZIP")
+      : "Type 2 Guided Sandbox";
   $("portal-user-meta").innerHTML = `
     <strong>${escapeHtml(p.user_full_name)}</strong> (${escapeHtml(p.email)})
     &middot; Cohort <strong>${escapeHtml(p.cohort_code)}</strong>
     &middot; Role <strong>${escapeHtml(p.primary_role)}</strong>
+    &middot; Track <strong>${escapeHtml(trackLabel)}</strong>
     &middot; Node <code>${escapeHtml(campus)}</code>
   `;
+}
+
+function renderDiyCard() {
+  const card = $("diy-pack-card");
+  if (!card || !STATE.profile) return;
+  const allowDiy = Boolean(STATE.profile.diy_zip_enabled || STATE.isFacilitator);
+  card.style.display = allowDiy ? "block" : "none";
 }
 
 function renderSkills() {
@@ -305,15 +342,26 @@ async function submitDiagnostic() {
       "ANTI-PATTERN DETECTED: Linear 1-to-9 tool chaining violates Aspen AI decoupled consulting standards. Return to diagnostic triage.";
   }
 
+  const runBtn = $("btn-run-diagnostic");
+  const origLabel = runBtn ? runBtn.textContent : "Run Diagnostic & Save to Firestore";
+  if (runBtn) {
+    runBtn.disabled = true;
+    runBtn.textContent = "Saving to Classroom Log...";
+  }
+
   const enrollmentId =
     (STATE.profile.enrollment_ids && STATE.profile.enrollment_ids[0]) || "ENR-SELF";
-  const progressId = `PRG-${Date.now().toString().slice(-6)}`;
+  const randSuffix =
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID().slice(0, 5).toUpperCase()
+      : Math.random().toString(36).slice(2, 7).toUpperCase();
+  const progressId = `PRG-${Date.now().toString(36).toUpperCase()}-${randSuffix}`;
   const nowIso = new Date().toISOString();
 
   const record = {
     progress_id: progressId,
     enrollment_id: enrollmentId,
-    user_email: STATE.profile.email,
+    user_email: String(STATE.profile.email || auth.currentUser?.email || "").trim().toLowerCase(),
     workflow_id: wfId,
     current_stage: passed ? "STAGE_2" : "STAGE_1",
     phase_1_passed: true,
@@ -333,6 +381,11 @@ async function submitDiagnostic() {
     alertBox.className = "academy-alert academy-alert--error";
     alertBox.textContent = `Could not persist attempt to Firestore: ${err.message}`;
     return;
+  } finally {
+    if (runBtn) {
+      runBtn.disabled = false;
+      runBtn.textContent = origLabel;
+    }
   }
 
   alertBox.style.display = "block";
@@ -340,6 +393,99 @@ async function submitDiagnostic() {
     ? "academy-alert academy-alert--success"
     : "academy-alert academy-alert--error";
   alertBox.textContent = message;
+}
+
+function getSkillByIndex(skillIdx) {
+  return STATE.lessons.find((s) => Number(s.skill_index) === Number(skillIdx));
+}
+
+function renderFacilitatorWalkthrough() {
+  const select = $("fac-wf-select");
+  if (!select || !STATE.isFacilitator) return;
+
+  select.innerHTML = STATE.workflows
+    .map(
+      (w) =>
+        `<option value="${escapeHtml(w.workflow_id)}">${escapeHtml(w.workflow_id)} — ${escapeHtml(w.title)} [${escapeHtml(w.compliance_risk_level)} | Chain ${escapeHtml(w.expected_skill_chain)}]</option>`
+    )
+    .join("");
+
+  const previewEl = $("fac-skill-md-preview");
+  if (previewEl && STATE.facilitatorSkill?.skill_markdown) {
+    previewEl.textContent = STATE.facilitatorSkill.skill_markdown;
+  }
+  updateFacilitatorBrief();
+}
+
+function updateFacilitatorBrief() {
+  const select = $("fac-wf-select");
+  const briefEl = $("fac-wf-brief");
+  if (!select || !briefEl) return;
+
+  const wf = STATE.workflows.find((w) => w.workflow_id === select.value);
+  if (!wf) {
+    briefEl.innerHTML = "";
+    return;
+  }
+
+  const chainIds = String(wf.expected_skill_chain || "")
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const chainChips = chainIds
+    .map((id) => {
+      const skill = getSkillByIndex(id);
+      const label = skill ? `Skill ${id}: ${skill.skill_name} (${skill.phase_role})` : `Skill ${id}`;
+      return `<span class="ai_academy-badge ai_academy-badge--info">${escapeHtml(label)}</span>`;
+    })
+    .join(" ");
+
+  const rules = STATE.sandboxRules.filter((r) => r.workflow_id === wf.workflow_id);
+  const rulesHtml = rules.length
+    ? `<ul style="margin:8px 0 0;padding-left:1.25rem;">${rules
+        .map(
+          (r) =>
+            `<li><strong>Phase ${escapeHtml(r.phase_index)} (${escapeHtml(r.required_decision)}):</strong> ${escapeHtml(r.prompt_scenario)}</li>`
+        )
+        .join("")}</ul>`
+    : `<p style="margin:6px 0 0;"><em>Focus on 1-to-3 upstream-to-downstream ordering and Australian Privacy Principles (APP) redaction before executing any AI step.</em></p>`;
+
+  briefEl.innerHTML = `
+    <div><strong>Type 2 Facilitator Teaching Guide &mdash; ${escapeHtml(wf.workflow_id)}: ${escapeHtml(wf.title)}</strong></div>
+    <p style="margin:6px 0;">${escapeHtml(wf.case_context)}</p>
+    <div><strong>Prescribed 1-to-3 Skill Chain:</strong></div>
+    <div class="ai_academy-skill-chips">${chainChips}</div>
+    <div style="font-size:0.85rem;color:var(--ai_academy-danger);"><strong>Prohibited Anti-Pattern:</strong> Linear 1-to-9 chain (<code>${escapeHtml(wf.prohibited_chain)}</code>)</div>
+    ${rulesHtml}
+  `;
+}
+
+function buildDemoScribeMarkdown(wf) {
+  return [
+    `# Scribe Capture Demo — ${wf.workflow_id}: ${wf.title}`,
+    `1. Open source workspace for ${wf.domain} intake (${wf.compliance_risk_level} risk).`,
+    `2. Review raw operational capture notes: ${wf.case_context}`,
+    `3. Verify all personal identifiers (Medicare, IHI, TFNs, phones, API keys) are redacted prior to AI execution.`,
+    `4. Group redundant navigation clicks before passing context to downstream verification skills (${wf.expected_skill_chain}).`,
+    `5. Record mandatory human escalation cutoff before finalizing.`,
+  ].join("\n");
+}
+
+function loadCaseDemoIntoSandbox() {
+  const wfId = $("fac-wf-select")?.value;
+  const wf = STATE.workflows.find((w) => w.workflow_id === wfId);
+  if (!wf) return;
+
+  $("wf-select").value = wf.workflow_id;
+  updateCasePreview();
+  $("scribe-md-input").value = buildDemoScribeMarkdown(wf);
+  liveScanMarkdown();
+  $("chain-input").value = wf.expected_skill_chain || "";
+  $("rationale-input").value = `Facilitator live demo (${wf.workflow_id}): Selected decoupled 1-to-3 chain [${wf.expected_skill_chain}] for ${wf.domain} (${wf.compliance_risk_level} risk); verified PII redaction and human escalation boundary.`;
+
+  const sandboxBtn = document.querySelector('[data-view="sandbox"]');
+  showView("sandbox", sandboxBtn);
+  $("wf-select").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderFacilitator() {
@@ -350,11 +496,14 @@ function renderFacilitator() {
   );
   const stage3Count = STATE.progress.filter((r) => r.phase_3_passed).length;
 
+  const rosterRows =
+    STATE.emailProfiles.length > 0 ? STATE.emailProfiles : STATE.enrollments;
+
   $("metric-attempts").textContent = String(totalAttempts);
   $("metric-violations").textContent = String(totalViolations);
   $("metric-capstones").textContent = String(stage3Count);
   $("metric-cohort-size").textContent = String(
-    STATE.enrollments.length || (STATE.profile ? 1 : 0)
+    rosterRows.length || (STATE.profile ? 1 : 0)
   );
 
   $("progress-tbody").innerHTML = STATE.progress
@@ -373,24 +522,303 @@ function renderFacilitator() {
     )
     .join("");
 
-  const enrSection = $("enrollments-panel");
-  if (STATE.enrollments.length > 0) {
-    enrSection.style.display = "block";
-    $("enrollments-tbody").innerHTML = STATE.enrollments
-      .map(
-        (e) => `
+  const facPanels = $("facilitator-only-panels");
+  if (!facPanels) return;
+
+  if (STATE.isFacilitator) {
+    facPanels.style.display = "block";
+    const profileMap = new Map(STATE.emailProfiles.map((p) => [p.email, p]));
+    const displayRows = [];
+    for (const ep of STATE.emailProfiles) {
+      displayRows.push({
+        id: (ep.enrollment_ids && ep.enrollment_ids[0]) || "ENR-PORTAL",
+        fullName: ep.user_full_name || ep.email,
+        email: ep.email,
+        cohort: ep.cohort_code || "BAY-2026-C1",
+        role: ep.primary_role || "TRAINEE",
+        clientType: ep.client_type || (ep.diy_zip_enabled ? "TYPE_3_DIY" : "TYPE_2_SANDBOX"),
+        diyEnabled: Boolean(ep.diy_zip_enabled),
+      });
+    }
+    for (const enr of STATE.enrollments) {
+      const eEmail = String(enr.user_email || "").trim().toLowerCase();
+      if (!profileMap.has(eEmail)) {
+        displayRows.push({
+          id: enr.enrollment_id,
+          fullName: enr.user_full_name,
+          email: eEmail,
+          cohort: enr.cohort_code || "BAY-2026-C1",
+          role: enr.role || "TRAINEE",
+          clientType: enr.client_type || (enr.diy_zip_enabled ? "TYPE_3_DIY" : "TYPE_2_SANDBOX"),
+          diyEnabled: Boolean(enr.diy_zip_enabled),
+        });
+      }
+    }
+
+    const diyCount = displayRows.filter((r) => r.diyEnabled).length;
+    const diyCountEl = $("diy-enabled-count");
+    if (diyCountEl) {
+      diyCountEl.textContent = `${diyCount} DIY ZIP enabled`;
+    }
+
+    $("enrollments-tbody").innerHTML = displayRows
+      .map((r) => {
+        const isFacRow = r.role === "FACILITATOR" || r.role === "ADMIN";
+        const trackLabel = isFacRow
+          ? "Facilitator"
+          : r.diyEnabled || r.clientType === "TYPE_3_DIY"
+            ? "Type 3 DIY"
+            : "Type 2 Sandbox";
+        return `
         <tr>
-          <td><strong>${escapeHtml(e.enrollment_id)}</strong></td>
-          <td>${escapeHtml(e.user_full_name)}</td>
-          <td>${escapeHtml(e.user_email)}</td>
-          <td>${escapeHtml(e.cohort_code)}</td>
-          <td><span class="ai_academy-badge ${e.role === "FACILITATOR" ? "ai_academy-badge--info" : "ai_academy-badge--success"}">${escapeHtml(e.role)}</span></td>
+          <td><strong>${escapeHtml(r.id)}</strong></td>
+          <td>${escapeHtml(r.fullName)}</td>
+          <td>${escapeHtml(r.email)}</td>
+          <td>${escapeHtml(r.cohort)}</td>
+          <td>
+            <span class="ai_academy-badge ${isFacRow ? "ai_academy-badge--info" : "ai_academy-badge--success"}">${escapeHtml(r.role)}</span>
+            <span class="ai_academy-badge ai_academy-badge--info" style="margin-left:4px;">${escapeHtml(trackLabel)}</span>
+          </td>
+          <td>
+            <label class="ai_academy-checkbox-label">
+              <input type="checkbox" class="diy-toggle-checkbox" data-email="${escapeHtml(r.email)}" ${r.diyEnabled ? "checked" : ""} />
+              <span>${r.diyEnabled ? "ZIP Ready" : "Enable DIY"}</span>
+            </label>
+          </td>
         </tr>
-      `
-      )
+      `;
+      })
       .join("");
   } else {
-    enrSection.style.display = "none";
+    facPanels.style.display = "none";
+  }
+}
+
+async function toggleDiyZipAccess(email, enabled, checkboxEl) {
+  const alertEl = $("enroll-alert");
+  if (checkboxEl) checkboxEl.disabled = true;
+  const cleanEmail = String(email || "").trim().toLowerCase();
+  const profile = STATE.emailProfiles.find((p) => p.email === cleanEmail);
+  const isFac =
+    profile &&
+    Array.isArray(profile.roles) &&
+    (profile.roles.includes("FACILITATOR") || profile.roles.includes("ADMIN"));
+  const nextClientType = isFac
+    ? "FACILITATOR"
+    : enabled
+      ? "TYPE_3_DIY"
+      : "TYPE_2_SANDBOX";
+
+  try {
+    await setDoc(
+      doc(db, "enrollment_emails", cleanEmail),
+      {
+        email: cleanEmail,
+        diy_zip_enabled: Boolean(enabled),
+        client_type: nextClientType,
+        updated_at: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+
+    if (profile) {
+      profile.diy_zip_enabled = Boolean(enabled);
+      profile.client_type = nextClientType;
+    }
+    if (STATE.profile && STATE.profile.email === cleanEmail) {
+      STATE.profile.diy_zip_enabled = Boolean(enabled);
+      STATE.profile.client_type = nextClientType;
+      renderHeaderMeta();
+      renderDiyCard();
+    }
+
+    renderFacilitator();
+    if (alertEl) {
+      alertEl.style.display = "block";
+      alertEl.className = "academy-alert academy-alert--success";
+      alertEl.textContent = `${cleanEmail}: Type 3 DIY ZIP download ${enabled ? "enabled" : "disabled"}.`;
+    }
+  } catch (err) {
+    if (checkboxEl) checkboxEl.checked = !enabled;
+    if (alertEl) {
+      alertEl.style.display = "block";
+      alertEl.className = "academy-alert academy-alert--error";
+      alertEl.textContent = `Could not update ${cleanEmail}: ${err.message}`;
+    }
+  } finally {
+    if (checkboxEl) checkboxEl.disabled = false;
+  }
+}
+
+async function saveBatchEnrollment() {
+  const alertEl = $("enroll-alert");
+  const nameRaw = ($("enroll-name")?.value || "").trim();
+  const emailsRaw = ($("enroll-emails")?.value || "").trim();
+  const clientType = $("enroll-client-type")?.value || "TYPE_2_SANDBOX";
+  const diyChecked = Boolean($("enroll-diy-zip")?.checked || clientType === "TYPE_3_DIY");
+
+  if (!emailsRaw) {
+    alertEl.style.display = "block";
+    alertEl.className = "academy-alert academy-alert--error";
+    alertEl.textContent = "Enter one or more Google email addresses to enroll.";
+    return;
+  }
+
+  const emails = Array.from(
+    new Set(
+      emailsRaw
+        .split(/[\s,;]+/)
+        .map((e) => e.trim().toLowerCase())
+        .filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+    )
+  );
+
+  if (emails.length === 0) {
+    alertEl.style.display = "block";
+    alertEl.className = "academy-alert academy-alert--error";
+    alertEl.textContent = "No valid email addresses found.";
+    return;
+  }
+
+  const saveBtn = $("btn-save-enrollment");
+  const origLabel = saveBtn.textContent;
+  saveBtn.disabled = true;
+  saveBtn.textContent = `Saving ${emails.length}...`;
+
+  try {
+    const cohort = STATE.profile?.cohort_code || "BAY-2026-C1";
+    const nowIso = new Date().toISOString();
+
+    await Promise.all(
+      emails.map(async (email, idx) => {
+        const existing = STATE.emailProfiles.find((p) => p.email === email);
+        const enrId =
+          (existing?.enrollment_ids && existing.enrollment_ids[0]) ||
+          `ENR-${Date.now().toString().slice(-4)}${String(idx + 1).padStart(2, "0")}`;
+        const displayName = nameRaw || existing?.user_full_name || email.split("@")[0];
+        const roles = existing?.roles?.length ? existing.roles : ["TRAINEE"];
+        const primaryRole = existing?.primary_role || "TRAINEE";
+        const resolvedType =
+          primaryRole === "FACILITATOR" || primaryRole === "ADMIN"
+            ? primaryRole
+            : diyChecked
+              ? "TYPE_3_DIY"
+              : clientType;
+
+        const profileDoc = {
+          email,
+          user_full_name: displayName,
+          cohort_code: cohort,
+          roles,
+          enrollment_ids: existing?.enrollment_ids?.length ? existing.enrollment_ids : [enrId],
+          primary_role: primaryRole,
+          client_type: resolvedType,
+          diy_zip_enabled: diyChecked,
+          updated_at: nowIso,
+        };
+
+        await Promise.all([
+          setDoc(doc(db, "enrollment_emails", email), profileDoc, { merge: true }),
+          setDoc(
+            doc(db, "enrollments", enrId),
+            {
+              enrollment_id: enrId,
+              user_email: email,
+              user_full_name: displayName,
+              cohort_code: cohort,
+              role: primaryRole,
+              client_type: resolvedType,
+              diy_zip_enabled: diyChecked,
+              enrolled_date: nowIso,
+            },
+            { merge: true }
+          ),
+        ]);
+      })
+    );
+
+    const [enrSnap, emailSnap] = await Promise.all([
+      getDocs(collection(db, "enrollments")),
+      getDocs(collection(db, "enrollment_emails")),
+    ]);
+    STATE.enrollments = enrSnap.docs
+      .map((d) => d.data())
+      .sort((a, b) => String(a.enrollment_id).localeCompare(String(b.enrollment_id)));
+    STATE.emailProfiles = emailSnap.docs
+      .map((d) => d.data())
+      .sort((a, b) => String(a.email).localeCompare(String(b.email)));
+
+    renderFacilitator();
+    $("enroll-emails").value = "";
+    alertEl.style.display = "block";
+    alertEl.className = "academy-alert academy-alert--success";
+    alertEl.textContent = `Updated ${emails.length} enrollment${emails.length === 1 ? "" : "s"} (${diyChecked ? "Type 3 DIY ZIP enabled" : "Type 2 Guided Sandbox"}).`;
+  } catch (err) {
+    alertEl.style.display = "block";
+    alertEl.className = "academy-alert academy-alert--error";
+    alertEl.textContent = `Enrollment update failed: ${err.message}`;
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = origLabel;
+  }
+}
+
+async function refreshTelemetry() {
+  const btn = $("btn-refresh-telemetry");
+  if (btn) btn.disabled = true;
+  try {
+    const email = String(STATE.profile?.email || auth.currentUser?.email || "").trim().toLowerCase();
+    const progSnap = STATE.isFacilitator
+      ? await getDocs(collection(db, "progress_tracking"))
+      : await getDocs(query(collection(db, "progress_tracking"), where("user_email", "==", email)));
+    STATE.progress = progSnap.docs
+      .map((d) => d.data())
+      .sort((a, b) => String(b.last_assessed_at).localeCompare(String(a.last_assessed_at)));
+    renderFacilitator();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function downloadDiyPackZip() {
+  const alertEl = $("diy-download-alert");
+  const btn = $("btn-download-diy-zip");
+  const orig = btn.textContent;
+  alertEl.style.display = "none";
+  btn.disabled = true;
+  btn.textContent = "Preparing ZIP...";
+
+  try {
+    const user = auth.currentUser;
+    if (!user) throw new Error("Sign in first to download the DIY pack.");
+    const token = await user.getIdToken();
+    const res = await fetch("/api/diy-pack.zip", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => ({}));
+      throw new Error(errJson.error || `Download failed (${res.status}).`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "AI_Academy_DIY_Skills_and_Samples.zip";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    alertEl.style.display = "block";
+    alertEl.className = "academy-alert academy-alert--success";
+    alertEl.textContent = "Downloaded AI_Academy_DIY_Skills_and_Samples.zip (10 Skills + 4 Sample Documents).";
+  } catch (err) {
+    alertEl.style.display = "block";
+    alertEl.className = "academy-alert academy-alert--error";
+    alertEl.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = orig;
   }
 }
 
@@ -416,6 +844,40 @@ function wireEvents() {
   $("wf-select").addEventListener("change", updateCasePreview);
   $("scribe-md-input").addEventListener("input", liveScanMarkdown);
   $("btn-run-diagnostic").addEventListener("click", submitDiagnostic);
+
+  $("btn-download-diy-zip")?.addEventListener("click", downloadDiyPackZip);
+  $("btn-refresh-telemetry")?.addEventListener("click", refreshTelemetry);
+  $("fac-wf-select")?.addEventListener("change", updateFacilitatorBrief);
+  $("btn-load-demo-sandbox")?.addEventListener("click", loadCaseDemoIntoSandbox);
+  $("btn-toggle-skill-md")?.addEventListener("click", () => {
+    const pre = $("fac-skill-md-preview");
+    if (pre) pre.style.display = pre.style.display === "none" ? "block" : "none";
+  });
+  $("btn-copy-facilitator-skill")?.addEventListener("click", async () => {
+    const alertEl = $("fac-skill-alert");
+    const md = STATE.facilitatorSkill?.skill_markdown || "";
+    try {
+      await navigator.clipboard.writeText(md);
+      alertEl.style.display = "block";
+      alertEl.className = "academy-alert academy-alert--success";
+      alertEl.textContent = "Copied Facilitator SKILL.md specification to clipboard.";
+    } catch (err) {
+      alertEl.style.display = "block";
+      alertEl.className = "academy-alert academy-alert--error";
+      alertEl.textContent = `Could not copy automatically: ${err.message}`;
+    }
+  });
+  $("enroll-client-type")?.addEventListener("change", (e) => {
+    const cb = $("enroll-diy-zip");
+    if (cb) cb.checked = e.target.value === "TYPE_3_DIY";
+  });
+  $("btn-save-enrollment")?.addEventListener("click", saveBatchEnrollment);
+  $("enrollments-tbody")?.addEventListener("change", (e) => {
+    const target = e.target;
+    if (target && target.classList.contains("diy-toggle-checkbox")) {
+      toggleDiyZipAccess(target.dataset.email, target.checked, target);
+    }
+  });
 }
 
 wireEvents();

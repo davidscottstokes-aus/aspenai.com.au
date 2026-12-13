@@ -7,6 +7,7 @@
   const nameInput = document.getElementById('contact-name');
   const emailInput = document.getElementById('contact-email');
   const orgInput = document.getElementById('contact-org');
+  const typeInput = document.getElementById('contact-client-type');
   const goalInput = document.getElementById('contact-goal');
   const hpInput = document.getElementById('contact-website');
   const submitBtn = document.getElementById('contact-submit-btn');
@@ -43,6 +44,7 @@
       name: nameInput ? nameInput.value.trim() : '',
       email: emailInput ? emailInput.value.trim() : '',
       organization: orgInput ? orgInput.value.trim() : '',
+      clientType: typeInput ? typeInput.value.trim() : '',
       goal: goalInput ? goalInput.value.trim() : '',
       website: hpInput ? hpInput.value.trim() : '',
     };

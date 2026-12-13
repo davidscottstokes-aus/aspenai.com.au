@@ -1,14 +1,114 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 const root = process.cwd();
 const readPub = (rel) => fs.readFileSync(path.join(root, 'public', rel), 'utf8');
+
+function crc32(buf) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    crc ^= buf[i];
+    for (let j = 0; j < 8; j++) {
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function collectFiles(dir, baseDir) {
+  const entries = [];
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    const stat = fs.statSync(full);
+    if (stat.isDirectory()) {
+      entries.push(...collectFiles(full, baseDir));
+    } else if (stat.isFile()) {
+      const rel = path.relative(baseDir, full).replace(/\\/g, '/');
+      entries.push({ name: `AI_Academy_DIY_Pack/${rel}`, data: fs.readFileSync(full) });
+    }
+  }
+  return entries;
+}
+
+function buildZipBuffer(dir) {
+  const files = collectFiles(dir, dir);
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+
+  for (const file of files) {
+    const nameBuf = Buffer.from(file.name, 'utf8');
+    const raw = file.data;
+    const deflated = zlib.deflateRawSync(raw);
+    const useDeflate = deflated.length < raw.length;
+    const comp = useDeflate ? deflated : raw;
+    const method = useDeflate ? 8 : 0;
+    const sum = crc32(raw);
+
+    const local = Buffer.alloc(30 + nameBuf.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt16LE(method, 8);
+    local.writeUInt16LE(0, 10);
+    local.writeUInt16LE(0x5421, 12);
+    local.writeUInt32LE(sum, 14);
+    local.writeUInt32LE(comp.length, 18);
+    local.writeUInt32LE(raw.length, 22);
+    local.writeUInt16LE(nameBuf.length, 26);
+    local.writeUInt16LE(0, 28);
+    nameBuf.copy(local, 30);
+
+    const central = Buffer.alloc(46 + nameBuf.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x0800, 8);
+    central.writeUInt16LE(method, 10);
+    central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0x5421, 14);
+    central.writeUInt32LE(sum, 16);
+    central.writeUInt32LE(comp.length, 20);
+    central.writeUInt32LE(raw.length, 24);
+    central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt16LE(0, 30);
+    central.writeUInt16LE(0, 32);
+    central.writeUInt16LE(0, 34);
+    central.writeUInt16LE(0, 36);
+    central.writeUInt32LE(0, 38);
+    central.writeUInt32LE(offset, 42);
+    nameBuf.copy(central, 46);
+
+    localParts.push(local, comp);
+    centralParts.push(central);
+    offset += local.length + comp.length;
+  }
+
+  const centralBuf = Buffer.concat(centralParts);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  return {
+    zipBuf: Buffer.concat([...localParts, centralBuf, eocd]),
+    fileCount: files.length,
+  };
+}
 
 const css = readPub('css/theme.css');
 const academyHtml = readPub('academy.html');
 const academyJs = readPub('js/academy.js');
 const contactJs = readPub('js/contact.js');
 const logoPngB64 = fs.readFileSync(path.join(root, 'public', 'logo.png')).toString('base64');
+const { zipBuf, fileCount } = buildZipBuffer(path.join(root, 'seed', 'diy-pack'));
+const diyPackZipB64 = zipBuf.toString('base64');
 
 const workerCode = `/**
  * Aspen AI — https://aspenai.com.au (also serves www.aspenai.com.au & auth.aspenai.com.au)
@@ -22,6 +122,7 @@ const workerCode = `/**
  *   /js/academy.js          AI Academy Portal Firebase client module
  *   /js/contact.js          Homepage contact form client script
  *   /api/contact            POST contact form -> Cloudflare Email Service
+ *   /api/diy-pack.zip       GET Type 3 DIY Skills & Samples ZIP (Firebase Auth gated)
  *   /logo.png               Official Aspen AI OAuth PNG logo (120x120)
  *   /logo.svg               Legacy SVG fallback
  *   /robots.txt             robots.txt
@@ -30,6 +131,8 @@ const workerCode = `/**
 
 const LOGO_PNG_B64 = ${JSON.stringify(logoPngB64)};
 const LOGO_PNG = Uint8Array.from(atob(LOGO_PNG_B64), (c) => c.charCodeAt(0));
+const DIY_PACK_ZIP_B64 = ${JSON.stringify(diyPackZipB64)};
+const DIY_PACK_ZIP = Uint8Array.from(atob(DIY_PACK_ZIP_B64), (c) => c.charCodeAt(0));
 
 const CSS = ${JSON.stringify(css)};
 const ACADEMY_HTML = ${JSON.stringify(academyHtml)};
@@ -199,6 +302,47 @@ const HOME_BODY = ${JSON.stringify(
 </div>
 </section>
 
+<section class="ai_academy-grid" style="margin-bottom: 24px;" aria-label="Three Client Engagement Pathways">
+<div class="ai_academy-card">
+<div class="ai_academy-card__header">
+<div>
+<h2 class="ai_academy-card__title">Type 1: Done For You</h2>
+<div class="ai_academy-card__meta">Full Delivery &middot; No Academy Required</div>
+</div>
+</div>
+<p>Aspen AI architects, builds, and maintains your workflow automations end-to-end so your team can focus purely on operations without attending training.</p>
+<div class="ai_academy-card__footer">
+<span class="ai_academy-badge ai_academy-badge--info">Turnkey Implementation</span>
+</div>
+</div>
+
+<div class="ai_academy-card">
+<div class="ai_academy-card__header">
+<div>
+<h2 class="ai_academy-card__title">Type 2: Guided Sandbox</h2>
+<div class="ai_academy-card__meta">Facilitated Classroom &middot; 20+ Concurrent Seats</div>
+</div>
+</div>
+<p>Learn enough AI governance inside the <a href="/academy">AI Academy Portal</a> under a live facilitator to direct your project confidently without becoming a full-time AI specialist.</p>
+<div class="ai_academy-card__footer">
+<span class="ai_academy-badge ai_academy-badge--success">Facilitated Sandbox</span>
+</div>
+</div>
+
+<div class="ai_academy-card">
+<div class="ai_academy-card__header">
+<div>
+<h2 class="ai_academy-card__title">Type 3: DIY Skills &amp; Samples</h2>
+<div class="ai_academy-card__meta">Portable ZIP Pack &middot; Facilitator-Provisioned</div>
+</div>
+</div>
+<p>For self-directed teams building internally: receive a zipped bundle containing all 10 portable <code>SKILL.md</code> files and real sample Scribe workflows enabled in your Academy profile.</p>
+<div class="ai_academy-card__footer">
+<span class="ai_academy-badge ai_academy-badge--warning">DIY ZIP Enablement</span>
+</div>
+</div>
+</section>
+
 <section id="contact-aspen-ai" class="ai_academy-card ai_academy-card--accent-top" style="margin-bottom: 24px;" tabindex="-1">
 <div class="ai_academy-card__header">
 <div>
@@ -217,9 +361,20 @@ const HOME_BODY = ${JSON.stringify(
 <input id="contact-email" name="email" type="email" class="ai_academy-input" maxlength="160" required autocomplete="email" placeholder="jane@company.com.au" />
 </div>
 </div>
+<div class="ai_academy-form-row">
 <div class="academy-form-group">
 <label for="contact-org">Phone or Organisation (optional)</label>
 <input id="contact-org" name="organization" type="text" class="ai_academy-input" maxlength="160" autocomplete="organization" placeholder="Company name or phone number" />
+</div>
+<div class="academy-form-group">
+<label for="contact-client-type">Preferred Engagement Track (optional)</label>
+<select id="contact-client-type" name="clientType" class="ai_academy-input">
+<option value="">Not sure yet / General enquiry</option>
+<option value="Type 1: Done For You (No Academy needed)">Type 1 — Done For You (Turnkey delivery, no Academy)</option>
+<option value="Type 2: Guided Sandbox with Facilitator">Type 2 — Guided Sandbox with Facilitator</option>
+<option value="Type 3: DIY Skills &amp; Sample Documents ZIP">Type 3 — DIY Skills &amp; Sample Documents (.zip)</option>
+</select>
+</div>
 </div>
 <div class="academy-form-group">
 <label for="contact-goal">What is your goal? <span aria-hidden="true">*</span></label>
@@ -404,6 +559,7 @@ async function handleContactRequest(request, env, method) {
   const name = cleanSingleLine(payload.name, 120);
   const email = cleanSingleLine(payload.email, 160);
   const organization = cleanSingleLine(payload.organization, 160);
+  const clientType = cleanSingleLine(payload.clientType, 120);
   const goal = String(payload.goal || "").trim().slice(0, 3000);
 
   if (name.length < 2) {
@@ -430,6 +586,7 @@ async function handleContactRequest(request, env, method) {
     \`Name: \${name}\`,
     \`Email: \${email}\`,
     organization ? \`Phone / Organisation: \${organization}\` : null,
+    clientType ? \`Engagement Track: \${clientType}\` : null,
     \`Submitted (UTC): \${submittedAt}\`,
     "",
     "Visitor Goal:",
@@ -446,6 +603,7 @@ async function handleContactRequest(request, env, method) {
       <tr><td style="padding: 6px 0; font-weight: 600; width: 170px; color: #4E5D6C;">Name</td><td style="padding: 6px 0;">\${escapeHtml(name)}</td></tr>
       <tr><td style="padding: 6px 0; font-weight: 600; color: #4E5D6C;">Email</td><td style="padding: 6px 0;"><a href="mailto:\${escapeHtml(email)}">\${escapeHtml(email)}</a></td></tr>
       \${organization ? \`<tr><td style="padding: 6px 0; font-weight: 600; color: #4E5D6C;">Phone / Organisation</td><td style="padding: 6px 0;">\${escapeHtml(organization)}</td></tr>\` : ""}
+      \${clientType ? \`<tr><td style="padding: 6px 0; font-weight: 600; color: #4E5D6C;">Engagement Track</td><td style="padding: 6px 0;">\${escapeHtml(clientType)}</td></tr>\` : ""}
       <tr><td style="padding: 6px 0; font-weight: 600; color: #4E5D6C;">Submitted (UTC)</td><td style="padding: 6px 0;">\${escapeHtml(submittedAt)}</td></tr>
     </table>
     <div style="background: #F4F6F9; border: 1px solid #D8E0E8; border-radius: 6px; padding: 14px;">
@@ -476,6 +634,100 @@ async function handleContactRequest(request, env, method) {
   }
 }
 
+const FIREBASE_PROJECT_ID = "ai-academy-b56b5";
+const FIREBASE_JWK_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+
+function base64UrlToBytes(input) {
+  const padded = String(input).replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (input.length % 4)) % 4);
+  const raw = atob(padded);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+async function verifyFirebaseToken(idToken) {
+  const parts = String(idToken || "").split(".");
+  if (parts.length !== 3) throw new Error("Malformed token");
+
+  const header = JSON.parse(new TextDecoder().decode(base64UrlToBytes(parts[0])));
+  const payload = JSON.parse(new TextDecoder().decode(base64UrlToBytes(parts[1])));
+  if (header.alg !== "RS256" || !header.kid) throw new Error("Unsupported token algorithm");
+
+  const now = Math.floor(Date.now() / 1000);
+  if (payload.aud !== FIREBASE_PROJECT_ID) throw new Error("Invalid audience");
+  if (payload.iss !== \`https://securetoken.google.com/\${FIREBASE_PROJECT_ID}\`) throw new Error("Invalid issuer");
+  if (!payload.sub || !payload.email || payload.email_verified !== true) throw new Error("Unverified email");
+  if (!payload.exp || Number(payload.exp) <= now) throw new Error("Expired token");
+
+  const jwkRes = await fetch(FIREBASE_JWK_URL, { cf: { cacheTtl: 3600, cacheEverything: true } });
+  if (!jwkRes.ok) throw new Error("Could not load signing keys");
+  const { keys } = await jwkRes.json();
+  const jwk = Array.isArray(keys) ? keys.find((k) => k.kid === header.kid) : null;
+  if (!jwk) throw new Error("Unknown signing key");
+
+  const cryptoKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const signedBytes = new TextEncoder().encode(\`\${parts[0]}.\${parts[1]}\`);
+  const sigBytes = base64UrlToBytes(parts[2]);
+  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", cryptoKey, sigBytes, signedBytes);
+  if (!valid) throw new Error("Invalid token signature");
+
+  return String(payload.email).trim().toLowerCase();
+}
+
+async function handleDiyZipRequest(request, method) {
+  if (method !== "GET" && method !== "HEAD") {
+    return jsonResponse({ error: "Method Not Allowed" }, 405, { Allow: "GET, HEAD" });
+  }
+
+  const authHeader = request.headers.get("Authorization") || "";
+  const match = authHeader.match(/^Bearer\\s+(.+)$/i);
+  if (!match) {
+    return jsonResponse({ error: "Authentication required." }, 401);
+  }
+  const idToken = match[1].trim();
+
+  let email;
+  try {
+    email = await verifyFirebaseToken(idToken);
+  } catch (err) {
+    return jsonResponse({ error: \`Invalid authentication token: \${err.message}\` }, 401);
+  }
+
+  const fsUrl = \`https://firestore.googleapis.com/v1/projects/\${FIREBASE_PROJECT_ID}/databases/(default)/documents/enrollment_emails/\${encodeURIComponent(email)}\`;
+  const fsRes = await fetch(fsUrl, { headers: { Authorization: \`Bearer \${idToken}\` } });
+  if (!fsRes.ok) {
+    return jsonResponse({ error: "Your Google account is not enrolled in the AI Academy portal." }, 403);
+  }
+
+  const profileDoc = await fsRes.json();
+  const fields = profileDoc?.fields || {};
+  const diyEnabled = Boolean(fields.diy_zip_enabled?.booleanValue);
+  const roles = (fields.roles?.arrayValue?.values || []).map((v) => v.stringValue);
+  const isFac = roles.includes("FACILITATOR") || roles.includes("ADMIN");
+
+  if (!diyEnabled && !isFac) {
+    return jsonResponse({
+      error: "Type 3 DIY ZIP download is not enabled for this account. Ask your facilitator to enable the DIY checkbox.",
+    }, 403);
+  }
+
+  return new Response(method === "HEAD" ? null : DIY_PACK_ZIP, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/zip",
+      "Content-Disposition": 'attachment; filename="AI_Academy_DIY_Skills_and_Samples.zip"',
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    },
+  });
+}
+
 const handler = {
   async fetch(request, env) {
     const method = request.method.toUpperCase();
@@ -485,6 +737,10 @@ const handler = {
 
     if (path === "/api/contact") {
       return handleContactRequest(request, env, method);
+    }
+
+    if (path === "/api/diy-pack.zip") {
+      return handleDiyZipRequest(request, method);
     }
 
     if (method !== "GET" && method !== "HEAD") {
@@ -554,4 +810,4 @@ export default handler;
 `;
 
 fs.writeFileSync(path.join(root, 'worker.js'), workerCode, 'utf8');
-console.log(`Built worker.js (${Buffer.byteLength(workerCode, 'utf8')} bytes)`);
+console.log(`Built worker.js (${Buffer.byteLength(workerCode, 'utf8')} bytes, DIY pack ${fileCount} files / ${zipBuf.length} zip bytes)`);

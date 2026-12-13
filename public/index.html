@@ -84,6 +84,47 @@
 </div>
 </section>
 
+<section class="ai_academy-grid" style="margin-bottom: 24px;" aria-label="Three Client Engagement Pathways">
+<div class="ai_academy-card">
+<div class="ai_academy-card__header">
+<div>
+<h2 class="ai_academy-card__title">Type 1: Done For You</h2>
+<div class="ai_academy-card__meta">Full Delivery &middot; No Academy Required</div>
+</div>
+</div>
+<p>Aspen AI architects, builds, and maintains your workflow automations end-to-end so your team can focus purely on operations without attending training.</p>
+<div class="ai_academy-card__footer">
+<span class="ai_academy-badge ai_academy-badge--info">Turnkey Implementation</span>
+</div>
+</div>
+
+<div class="ai_academy-card">
+<div class="ai_academy-card__header">
+<div>
+<h2 class="ai_academy-card__title">Type 2: Guided Sandbox</h2>
+<div class="ai_academy-card__meta">Facilitated Classroom &middot; 20+ Concurrent Seats</div>
+</div>
+</div>
+<p>Learn enough AI governance inside the <a href="/academy">AI Academy Portal</a> under a live facilitator to direct your project confidently without becoming a full-time AI specialist.</p>
+<div class="ai_academy-card__footer">
+<span class="ai_academy-badge ai_academy-badge--success">Facilitated Sandbox</span>
+</div>
+</div>
+
+<div class="ai_academy-card">
+<div class="ai_academy-card__header">
+<div>
+<h2 class="ai_academy-card__title">Type 3: DIY Skills &amp; Samples</h2>
+<div class="ai_academy-card__meta">Portable ZIP Pack &middot; Facilitator-Provisioned</div>
+</div>
+</div>
+<p>For self-directed teams building internally: receive a zipped bundle containing all 10 portable <code>SKILL.md</code> files and real sample Scribe workflows enabled in your Academy profile.</p>
+<div class="ai_academy-card__footer">
+<span class="ai_academy-badge ai_academy-badge--warning">DIY ZIP Enablement</span>
+</div>
+</div>
+</section>
+
 <section id="contact-aspen-ai" class="ai_academy-card ai_academy-card--accent-top" style="margin-bottom: 24px;" tabindex="-1">
 <div class="ai_academy-card__header">
 <div>
@@ -102,9 +143,20 @@
 <input id="contact-email" name="email" type="email" class="ai_academy-input" maxlength="160" required autocomplete="email" placeholder="jane@company.com.au" />
 </div>
 </div>
+<div class="ai_academy-form-row">
 <div class="academy-form-group">
 <label for="contact-org">Phone or Organisation (optional)</label>
 <input id="contact-org" name="organization" type="text" class="ai_academy-input" maxlength="160" autocomplete="organization" placeholder="Company name or phone number" />
+</div>
+<div class="academy-form-group">
+<label for="contact-client-type">Preferred Engagement Track (optional)</label>
+<select id="contact-client-type" name="clientType" class="ai_academy-input">
+<option value="">Not sure yet / General enquiry</option>
+<option value="Type 1: Done For You (No Academy needed)">Type 1 — Done For You (Turnkey delivery, no Academy)</option>
+<option value="Type 2: Guided Sandbox with Facilitator">Type 2 — Guided Sandbox with Facilitator</option>
+<option value="Type 3: DIY Skills &amp; Sample Documents ZIP">Type 3 — DIY Skills &amp; Sample Documents (.zip)</option>
+</select>
+</div>
 </div>
 <div class="academy-form-group">
 <label for="contact-goal">What is your goal? <span aria-hidden="true">*</span></label>

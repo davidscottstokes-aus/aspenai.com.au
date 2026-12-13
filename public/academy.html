@@ -63,6 +63,19 @@
 <button id="btn-signout" type="button" class="ai_academy-btn ai_academy-btn--secondary">Sign out</button>
 </div>
 
+<!-- Type 3 DIY / Facilitator Pack Download Card -->
+<section id="diy-pack-card" class="ai_academy-card ai_academy-card--accent-top" style="display:none;margin-bottom:20px;">
+<div class="ai_academy-card__header" style="margin-bottom:10px;">
+<div>
+<span class="ai_academy-badge ai_academy-badge--success">Type 3 DIY Access &middot; Portable Pack Enabled</span>
+<h2 class="ai_academy-card__title" style="margin-top:6px;">DIY Consulting Skills &amp; Sample Documents (.zip)</h2>
+<div class="ai_academy-card__meta">Includes all 10 portable <code>SKILL.md</code> specifications plus 4 sample workflow &amp; training guides ready for Gemini, Claude, Cursor, or Antigravity.</div>
+</div>
+<button id="btn-download-diy-zip" type="button" class="ai_academy-btn ai_academy-btn--primary">Download DIY Skills &amp; Samples (.zip)</button>
+</div>
+<div id="diy-download-alert" class="academy-alert" style="display:none;margin-top:10px;"></div>
+</section>
+
 <div class="ai_academy-subnav" role="tablist" aria-label="Academy Views">
 <button type="button" class="ai_academy-subnav__tab is-active" data-view="skills">1. 9 Consulting Skills</button>
 <button type="button" class="ai_academy-subnav__tab" data-view="workflows">2. 20 Scribe Workflows</button>
@@ -161,6 +174,11 @@
 </div>
 </div>
 
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+<div style="font-size:0.9rem;color:var(--ai_academy-text-secondary);">Classroom Capacity: <strong>20+ concurrent Type 2 trainees supported</strong> (per-user Cloud Firestore submissions &amp; collision-free IDs).</div>
+<button id="btn-refresh-telemetry" type="button" class="ai_academy-btn ai_academy-btn--secondary">Refresh Classroom Telemetry</button>
+</div>
+
 <div class="ai_academy-table-wrap" style="margin-bottom:20px;">
 <table class="ai_academy-table">
 <thead>
@@ -178,19 +196,85 @@
 </table>
 </div>
 
-<div id="enrollments-panel" class="ai_academy-table-wrap" style="display:none;">
+<div id="facilitator-only-panels" style="display:none;">
+<section id="facilitator-walkthrough-panel" class="ai_academy-card ai_academy-card--accent-top" style="margin-bottom:20px;">
+<div class="ai_academy-card__header">
+<div>
+<span class="ai_academy-badge ai_academy-badge--info">Facilitator-Only Skill &middot; Restricted from Trainees</span>
+<h2 class="ai_academy-card__title" style="margin-top:6px;">Type 2 Workflow Selection &amp; Live Academy Operation</h2>
+<div class="ai_academy-card__meta">Use this facilitator Skill to project any of the 20 Scribe workflows, explain why its 1-to-3 skills apply, and load a live demo directly into the Diagnostic Sandbox.</div>
+</div>
+<button id="btn-copy-facilitator-skill" type="button" class="ai_academy-btn ai_academy-btn--secondary">Copy Facilitator SKILL.md</button>
+</div>
+<div class="academy-form-group">
+<label for="fac-wf-select">Select Type 2 Case Workflow to Demonstrate</label>
+<select id="fac-wf-select" class="ai_academy-input"></select>
+</div>
+<div id="fac-wf-brief" class="academy-telemetry" style="display:block;margin-bottom:14px;"></div>
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+<button id="btn-load-demo-sandbox" type="button" class="ai_academy-btn ai_academy-btn--primary">Load Case Demo into Diagnostic Sandbox</button>
+<button id="btn-toggle-skill-md" type="button" class="ai_academy-btn ai_academy-btn--secondary">Toggle Full SKILL.md Specification</button>
+</div>
+<pre id="fac-skill-md-preview" class="ai_academy-pre" style="display:none;margin-top:14px;"></pre>
+<div id="fac-skill-alert" class="academy-alert" style="display:none;"></div>
+</section>
+
+<section id="enrollments-panel" class="ai_academy-card" style="margin-bottom:20px;">
+<div class="ai_academy-card__header">
+<div>
+<h2 class="ai_academy-card__title">Classroom Roster &amp; Client Access Provisioning</h2>
+<div class="ai_academy-card__meta">Enroll Type 2 Guided Sandbox participants (20+ classroom seats) or tick <strong>Type 3 DIY ZIP</strong> to enable portable Skills &amp; Sample Documents downloads.</div>
+</div>
+<span id="diy-enabled-count" class="ai_academy-badge ai_academy-badge--success">0 DIY ZIP enabled</span>
+</div>
+
+<div style="background:var(--ai_academy-bg-subtle);border:1px solid var(--ai_academy-border);border-radius:var(--ai_academy-radius-btn);padding:16px;margin-bottom:16px;">
+<h3 style="margin:0 0 10px;font-size:0.98rem;color:var(--ai_academy-bg-header);">Add Classroom Participant(s) or Type 3 DIY Client</h3>
+<div class="ai_academy-form-row">
+<div class="academy-form-group">
+<label for="enroll-name">Participant Name (or label for batch)</label>
+<input id="enroll-name" type="text" class="ai_academy-input" placeholder="Alex Citizen (or Bayside Cohort Member)" />
+</div>
+<div class="academy-form-group">
+<label for="enroll-emails">Google Email(s) &mdash; one or comma/newline separated for batch</label>
+<textarea id="enroll-emails" rows="2" class="ai_academy-input" placeholder="participant1@company.com.au, participant2@company.com.au"></textarea>
+</div>
+</div>
+<div class="ai_academy-form-row">
+<div class="academy-form-group">
+<label for="enroll-client-type">Client Engagement Track</label>
+<select id="enroll-client-type" class="ai_academy-input">
+<option value="TYPE_2_SANDBOX">Type 2 — Guided Sandbox Trainee (Classroom)</option>
+<option value="TYPE_3_DIY">Type 3 — DIY Client (Skills &amp; Samples ZIP)</option>
+</select>
+</div>
+<div class="academy-form-group" style="display:flex;align-items:flex-end;padding-bottom:6px;">
+<label class="ai_academy-checkbox-label">
+<input id="enroll-diy-zip" type="checkbox" />
+<span>Provide Type 3 DIY zipped download (Skills + Sample Docs)</span>
+</label>
+</div>
+</div>
+<button id="btn-save-enrollment" type="button" class="ai_academy-btn ai_academy-btn--primary">Enroll / Update Access</button>
+<div id="enroll-alert" class="academy-alert" style="display:none;"></div>
+</div>
+
+<div class="ai_academy-table-wrap">
 <table class="ai_academy-table">
 <thead>
 <tr>
-<th>Enrollment ID</th>
+<th>ID</th>
 <th>Full Name</th>
 <th>Email</th>
 <th>Cohort</th>
-<th>Role</th>
+<th>Role / Track</th>
+<th>Type 3 DIY ZIP</th>
 </tr>
 </thead>
 <tbody id="enrollments-tbody"></tbody>
 </table>
+</div>
+</section>
 </div>
 </section>
 </div>

@@ -33,8 +33,12 @@ service cloud.firestore {
 
     match /enrollments/{enrollmentId} {
       allow read: if isEnrolled()
-        && (resource.data.user_email.lower() == userEmail() || isFacilitator());
-      allow write: if false;
+        && (resource.data.user_email == userEmail() || isFacilitator());
+      allow write: if isFacilitator();
+    }
+
+    match /facilitator_skills/{docId} {
+      allow read, write: if isFacilitator();
     }
 
     match /courses/{docId} {
@@ -65,11 +69,12 @@ service cloud.firestore {
     match /progress_tracking/{docId} {
       allow read: if isEnrolled()
         && (isFacilitator()
-          || resource.data.user_email.lower() == userEmail()
+          || resource.data.user_email == userEmail()
           || resource.data.enrollment_id in enrollmentProfile().enrollment_ids);
       allow create: if isEnrolled()
-        && request.resource.data.user_email.lower() == userEmail()
-        && request.resource.data.enrollment_id in enrollmentProfile().enrollment_ids;
+        && request.resource.data.user_email == userEmail()
+        && (request.resource.data.enrollment_id in enrollmentProfile().enrollment_ids
+          || isFacilitator());
       allow update, delete: if isFacilitator();
     }
 

@@ -86,10 +86,18 @@ for (const enr of seed.Enrollments || []) {
     roles: [],
     enrollment_ids: [],
     primary_role: enr.role,
+    client_type: enr.client_type || 'TYPE_2_SANDBOX',
+    diy_zip_enabled: Boolean(enr.diy_zip_enabled),
   };
   if (!existing.roles.includes(enr.role)) existing.roles.push(enr.role);
   if (!existing.enrollment_ids.includes(enr.enrollment_id)) existing.enrollment_ids.push(enr.enrollment_id);
-  if (enr.role === 'FACILITATOR' || enr.role === 'ADMIN') existing.primary_role = enr.role;
+  if (enr.client_type === 'TYPE_3_DIY') existing.client_type = 'TYPE_3_DIY';
+  if (enr.diy_zip_enabled) existing.diy_zip_enabled = true;
+  if (enr.role === 'FACILITATOR' || enr.role === 'ADMIN') {
+    existing.primary_role = enr.role;
+    existing.client_type = 'FACILITATOR';
+    existing.diy_zip_enabled = true;
+  }
   emailProfiles.set(email, existing);
 }
 
@@ -116,8 +124,39 @@ addDocs('diagnostic_sandbox', seed.Diagnostic_Sandbox, 'rule_id');
 addDocs('enrollments', seed.Enrollments, 'enrollment_id', (r) => ({
   ...r,
   user_email: String(r.user_email || '').trim().toLowerCase(),
+  client_type:
+    r.client_type ||
+    (r.role === 'FACILITATOR' || r.role === 'ADMIN' ? 'FACILITATOR' : 'TYPE_2_SANDBOX'),
+  diy_zip_enabled:
+    typeof r.diy_zip_enabled === 'boolean'
+      ? r.diy_zip_enabled
+      : r.role === 'FACILITATOR' || r.role === 'ADMIN',
 }));
 addDocs('enrollment_emails', Array.from(emailProfiles.values()), 'email');
+
+const facilitatorSkillPath = path.resolve(
+  process.cwd(),
+  '.agents',
+  'skills',
+  'facilitator-academy-walkthrough',
+  'SKILL.md'
+);
+if (fs.existsSync(facilitatorSkillPath)) {
+  addDocs(
+    'facilitator_skills',
+    [
+      {
+        skill_id: 'SKL-FACILITATOR-01',
+        slug: 'facilitator-academy-walkthrough',
+        title: 'Facilitator Academy Walkthrough (Type 2 Classroom Guide)',
+        audience: 'FACILITATOR_ONLY',
+        skill_markdown: fs.readFileSync(facilitatorSkillPath, 'utf8'),
+        updated_at: new Date().toISOString(),
+      },
+    ],
+    'skill_id'
+  );
+}
 addDocs('progress_tracking', seed.Progress_Tracking, 'progress_id', (r) => ({
   ...r,
   user_email: enrollmentEmailById.get(r.enrollment_id) || '',
