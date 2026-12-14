@@ -1,0 +1,4 @@
+/downloads/sow/*
+  X-Content-Type-Options: nosniff
+  Cache-Control: public, max-age=3600
+  Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document

@@ -108,6 +108,7 @@ const consultingOverviewHtml = readPub('consulting/index.html');
 const consultingRoiHtml = readPub('consulting/roi-governance.html');
 const consultingPrincipalHtml = readPub('consulting/principal.html');
 const consultingSampleHtml = readPub('consulting/sample-project.html');
+const consultingSowHtml = readPub('consulting/sow.html');
 const academyJs = readPub('js/academy.js');
 const contactJs = readPub('js/contact.js');
 const logoPngB64 = fs.readFileSync(path.join(root, 'public', 'logo.png')).toString('base64');
@@ -124,6 +125,7 @@ const workerCode = `/**
  *   /consulting/roi-governance                AI Executive Assistant ROI & Governance Dashboard
  *   /consulting/principal                     Principal Profile — David Scott Stokes, FCA, PMP
  *   /consulting/sample-project                Sample Project — Harbourline Home & Hardware
+ *   /consulting/sow                           Master Services Agreement & Statement of Work Library (alias: /sow)
  *   /downloads/ai_executive_assistant_spreadsheets.xlsx  Executive ROI Excel Workbook
  *   /academy                                  AI Academy Portal (Firebase Auth + Cloud Firestore)
  *   /privacy                Privacy Policy   (alias: /privacy-policy)
@@ -152,6 +154,7 @@ const CONSULTING_OVERVIEW_HTML = ${JSON.stringify(consultingOverviewHtml)};
 const CONSULTING_ROI_HTML = ${JSON.stringify(consultingRoiHtml)};
 const CONSULTING_PRINCIPAL_HTML = ${JSON.stringify(consultingPrincipalHtml)};
 const CONSULTING_SAMPLE_HTML = ${JSON.stringify(consultingSampleHtml)};
+const CONSULTING_SOW_HTML = ${JSON.stringify(consultingSowHtml)};
 const ACADEMY_JS = ${JSON.stringify(academyJs)};
 const CONTACT_JS = ${JSON.stringify(contactJs)};
 
@@ -507,6 +510,7 @@ const PAGES = {
   "/consulting/roi-governance": CONSULTING_ROI_HTML,
   "/consulting/principal": CONSULTING_PRINCIPAL_HTML,
   "/consulting/sample-project": CONSULTING_SAMPLE_HTML,
+  "/consulting/sow": CONSULTING_SOW_HTML,
   "/academy": ACADEMY_HTML,
   "/privacy": layout("Privacy Policy", "/privacy", PRIVACY_BODY, "/privacy"),
   "/terms": layout("Terms of Service", "/terms", TERMS_BODY, "/terms"),
@@ -517,6 +521,7 @@ const ALIASES = {
   "/terms-of-service": "/terms",
   "/consulting/overview": "/consulting",
   "/sample-project": "/consulting/sample-project",
+  "/sow": "/consulting/sow",
 };
 
 const ROBOTS = "User-agent: *\\nAllow: /\\n";
