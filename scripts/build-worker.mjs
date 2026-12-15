@@ -539,7 +539,7 @@ const HTML_HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
   "Cache-Control": "public, max-age=300",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com;",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self';",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -862,25 +862,38 @@ async function handleTicketsRequest(request, env, method) {
   const ymd = nowIso.slice(0, 10).replace(/-/g, "");
   const countRow = await env.TICKETS_DB.prepare("SELECT COUNT(*) AS cnt FROM tickets WHERE ticket_number LIKE ?").bind(\`TKT-\${ymd}-%\`).first();
   const seq = String((countRow?.cnt || 0) + 1).padStart(4, "0");
-  const ticketNumber = \`TKT-\${ymd}-\${seq}\`;
+  const randSuffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const ticketNumber = \`TKT-\${ymd}-\${seq}-\${randSuffix}\`;
 
-  const priority = String(body.priority || "2 normal");
+  const priority = String(body.priority || "2 normal").slice(0, 40);
   const slaHours = priority.startsWith("4") ? 4 : priority.startsWith("3") ? 24 : priority.startsWith("1") ? 120 : 48;
   const slaDueAt = new Date(now.getTime() + slaHours * 3600 * 1000).toISOString();
 
-  const email = String(body.contact_email).trim().toLowerCase();
-  const firstName = String(body.first_name).trim();
-  const lastName = String(body.last_name).trim();
-  const orgName = String(body.organization_name).trim();
-  const orgTitle = String(body.organization_title).trim();
-  const orgDept = String(body.organization_department || "").trim();
-  const phone = String(body.phone).trim();
-  const website = String(body.website || "").trim();
-  const ticketType = String(body.ticket_type || "AI Workflow Evaluation").trim();
-  const queueGroup = String(body.queue_group || "AI Architecture & Workflows").trim();
-  const subject = String(body.subject).trim();
-  const issueText = String(body.issue_text).trim();
-  const tags = String(body.tags || "").trim();
+  const email = String(body.contact_email).trim().toLowerCase().slice(0, 160);
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return jsonResponse({ error: "Please enter a valid contact email address." }, 400);
+  }
+  const firstName = String(body.first_name).trim().slice(0, 100);
+  const lastName = String(body.last_name).trim().slice(0, 100);
+  const orgName = String(body.organization_name).trim().slice(0, 160);
+  const orgTitle = String(body.organization_title).trim().slice(0, 160);
+  const orgDept = String(body.organization_department || "").trim().slice(0, 160);
+  const phone = String(body.phone).trim().slice(0, 50);
+  const website = String(body.website || "").trim().slice(0, 200);
+  const ticketType = String(body.ticket_type || "AI Workflow Evaluation").trim().slice(0, 100);
+  const queueGroup = String(body.queue_group || "AI Architecture & Workflows").trim().slice(0, 100);
+  const subject = String(body.subject).trim().slice(0, 200);
+  const issueText = String(body.issue_text).trim().slice(0, 5000);
+  const tags = String(body.tags || "").trim().slice(0, 200);
+
+  if (body.attachment && (body.attachment.dataB64 || body.attachment.filename)) {
+    const att = body.attachment;
+    const dataB64 = String(att.dataB64 || "");
+    const sizeBytes = Number(att.sizeBytes || 0);
+    if (!dataB64 || sizeBytes > 1048576 || dataB64.length > 1450000) {
+      return jsonResponse({ error: "Attachment exceeds the 1 MB maximum size limit." }, 400);
+    }
+  }
 
   await env.TICKETS_DB.prepare(
     \`INSERT INTO contacts (email, first_name, last_name, organization_name, organization_title, organization_department, phone, website, labels, notes, created_at, updated_at)
@@ -908,10 +921,12 @@ async function handleTicketsRequest(request, env, method) {
 
   if (body.attachment && body.attachment.dataB64 && body.attachment.filename) {
     const att = body.attachment;
+    const safeFilename = String(att.filename).replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120) || "attachment";
+    const safeType = String(att.contentType || "application/octet-stream").replace(/[^A-Za-z0-9/+.-]/g, "").slice(0, 100) || "application/octet-stream";
     const res = await env.TICKETS_DB.prepare(
       \`INSERT INTO ticket_attachments (ticket_number, filename, content_type, size_bytes, chunk_count, created_at)
        VALUES (?, ?, ?, ?, 1, ?)\`
-    ).bind(ticketNumber, String(att.filename), String(att.contentType || "application/octet-stream"), Number(att.sizeBytes || 0), nowIso).run();
+    ).bind(ticketNumber, safeFilename, safeType, Number(att.sizeBytes || 0), nowIso).run();
     const attId = res?.meta?.last_row_id;
     if (attId) {
       await env.TICKETS_DB.prepare(
@@ -957,6 +972,25 @@ async function runPassiveSecurityChecks(targetUrl) {
   }
   if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
     throw new Error("Only http/https URLs are supported");
+  }
+  const host = parsed.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  const isPrivateOrLocal =
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    /^127\\./.test(host) ||
+    /^10\\./.test(host) ||
+    /^192\\.168\\./.test(host) ||
+    /^169\\.254\\./.test(host) ||
+    /^0\\./.test(host) ||
+    /^172\\.(1[6-9]|2\\d|3[0-1])\\./.test(host) ||
+    host === "::1" ||
+    host.startsWith("fc") ||
+    host.startsWith("fd") ||
+    host.startsWith("fe80:");
+  if (isPrivateOrLocal) {
+    throw new Error("Private, loopback, and link-local target hosts are not permitted.");
   }
 
   const res = await fetch(parsed.toString(), { redirect: "follow" });
