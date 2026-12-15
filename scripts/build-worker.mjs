@@ -104,12 +104,14 @@ function buildZipBuffer(dir) {
 
 const css = readPub('css/theme.css');
 const academyHtml = readPub('academy.html');
+const ticketsHtml = readPub('tickets.html');
 const consultingOverviewHtml = readPub('consulting/index.html');
 const consultingRoiHtml = readPub('consulting/roi-governance.html');
 const consultingPrincipalHtml = readPub('consulting/principal.html');
 const consultingSampleHtml = readPub('consulting/sample-project.html');
 const consultingSowHtml = readPub('consulting/sow.html');
 const academyJs = readPub('js/academy.js');
+const ticketsJs = readPub('js/tickets.js');
 const contactJs = readPub('js/contact.js');
 const logoPngB64 = fs.readFileSync(path.join(root, 'public', 'logo.png')).toString('base64');
 const roiXlsxB64 = fs.readFileSync(path.join(root, 'public', 'downloads', 'ai_executive_assistant_spreadsheets.xlsx')).toString('base64');
@@ -150,12 +152,14 @@ const ROI_XLSX = Uint8Array.from(atob(ROI_XLSX_B64), (c) => c.charCodeAt(0));
 
 const CSS = ${JSON.stringify(css)};
 const ACADEMY_HTML = ${JSON.stringify(academyHtml)};
+const TICKETS_HTML = ${JSON.stringify(ticketsHtml)};
 const CONSULTING_OVERVIEW_HTML = ${JSON.stringify(consultingOverviewHtml)};
 const CONSULTING_ROI_HTML = ${JSON.stringify(consultingRoiHtml)};
 const CONSULTING_PRINCIPAL_HTML = ${JSON.stringify(consultingPrincipalHtml)};
 const CONSULTING_SAMPLE_HTML = ${JSON.stringify(consultingSampleHtml)};
 const CONSULTING_SOW_HTML = ${JSON.stringify(consultingSowHtml)};
 const ACADEMY_JS = ${JSON.stringify(academyJs)};
+const TICKETS_JS = ${JSON.stringify(ticketsJs)};
 const CONTACT_JS = ${JSON.stringify(contactJs)};
 
 const LOGO_SVG = \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Aspen AI">
@@ -222,6 +226,7 @@ const HEADER = (active) => \`<header class="ai_academy-navbar">
 <a class="ai_academy-navbar__link\${active === "/" ? " is-active" : ""}" href="/"\${active === "/" ? ' aria-current="page"' : ""}>Home</a>
 <a class="ai_academy-navbar__link\${active.startsWith("/consulting") ? " is-active" : ""}" href="/consulting"\${active.startsWith("/consulting") ? ' aria-current="page"' : ""}>Consulting</a>
 <a class="ai_academy-navbar__link\${active === "/academy" ? " is-active" : ""}" href="/academy"\${active === "/academy" ? ' aria-current="page"' : ""}>Academy</a>
+<a class="ai_academy-navbar__link\${active === "/tickets" ? " is-active" : ""}" href="/tickets"\${active === "/tickets" ? ' aria-current="page"' : ""}>Request Tickets</a>
 <a class="ai_academy-navbar__link\${active === "/privacy" ? " is-active" : ""}" href="/privacy"\${active === "/privacy" ? ' aria-current="page"' : ""}>Privacy Policy</a>
 <a class="ai_academy-navbar__link\${active === "/terms" ? " is-active" : ""}" href="/terms"\${active === "/terms" ? ' aria-current="page"' : ""}>Terms of Service</a>
 </nav>
@@ -233,6 +238,7 @@ const FOOTER = \`<footer class="ai_academy-footer">
 <a href="/">Home</a>
 <a href="/consulting">Consulting</a>
 <a href="/academy">Academy</a>
+<a href="/tickets">Request Tickets</a>
 <a href="/privacy">Privacy Policy</a>
 <a href="/terms">Terms of Service</a>
 <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a>
@@ -512,6 +518,7 @@ const PAGES = {
   "/consulting/sample-project": CONSULTING_SAMPLE_HTML,
   "/consulting/sow": CONSULTING_SOW_HTML,
   "/academy": ACADEMY_HTML,
+  "/tickets": TICKETS_HTML,
   "/privacy": layout("Privacy Policy", "/privacy", PRIVACY_BODY, "/privacy"),
   "/terms": layout("Terms of Service", "/terms", TERMS_BODY, "/terms"),
 };
@@ -522,6 +529,8 @@ const ALIASES = {
   "/consulting/overview": "/consulting",
   "/sample-project": "/consulting/sample-project",
   "/sow": "/consulting/sow",
+  "/ticket": "/tickets",
+  "/support": "/tickets",
 };
 
 const ROBOTS = "User-agent: *\\nAllow: /\\n";
@@ -782,6 +791,133 @@ async function handleDiyZipRequest(request, method) {
   });
 }
 
+async function handleTicketsRequest(request, env, method) {
+  if (!env.TICKETS_DB) {
+    return jsonResponse({ error: "Ticket database binding (TICKETS_DB) is not configured." }, 500);
+  }
+
+  if (method === "GET") {
+    const authHeader = request.headers.get("Authorization") || "";
+    const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!idToken) return jsonResponse({ error: "Sign in to view your tickets." }, 401);
+
+    let email = "";
+    try {
+      email = (await verifyFirebaseToken(idToken)).toLowerCase();
+    } catch (err) {
+      return jsonResponse({ error: \`Invalid authentication token: \${err.message}\` }, 401);
+    }
+
+    let isFacilitator = false;
+    try {
+      const fsUrl = \`https://firestore.googleapis.com/v1/projects/\${FIREBASE_PROJECT_ID}/databases/(default)/documents/enrollment_emails/\${encodeURIComponent(email)}\`;
+      const fsRes = await fetch(fsUrl, { headers: { Authorization: \`Bearer \${idToken}\` } });
+      if (fsRes.ok) {
+        const profileDoc = await fsRes.json();
+        const roles = (profileDoc?.fields?.roles?.arrayValue?.values || []).map((v) => v.stringValue);
+        isFacilitator = roles.includes("FACILITATOR") || roles.includes("ADMIN");
+      }
+    } catch {}
+
+    const tktQuery = isFacilitator
+      ? env.TICKETS_DB.prepare("SELECT * FROM tickets ORDER BY created_at DESC LIMIT 100")
+      : env.TICKETS_DB.prepare("SELECT * FROM tickets WHERE lower(contact_email) = ? ORDER BY created_at DESC LIMIT 50").bind(email);
+    const { results: tickets } = await tktQuery.all();
+
+    for (const t of tickets) {
+      const artQuery = isFacilitator
+        ? env.TICKETS_DB.prepare("SELECT id, author_type, author_name, is_internal, subject, body, created_at FROM ticket_articles WHERE ticket_number = ? ORDER BY id ASC").bind(t.ticket_number)
+        : env.TICKETS_DB.prepare("SELECT id, author_type, author_name, is_internal, subject, body, created_at FROM ticket_articles WHERE ticket_number = ? AND is_internal = 0 ORDER BY id ASC").bind(t.ticket_number);
+      const { results: articles } = await artQuery.all();
+      t.articles = articles || [];
+    }
+    return jsonResponse({ isFacilitator, tickets });
+  }
+
+  if (method !== "POST") {
+    return jsonResponse({ error: "Method Not Allowed" }, 405, { Allow: "GET, POST" });
+  }
+
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON payload." }, 400);
+  }
+
+  const required = ["first_name", "last_name", "contact_email", "phone", "organization_name", "organization_title", "subject", "issue_text"];
+  for (const k of required) {
+    if (!String(body[k] || "").trim()) {
+      return jsonResponse({ error: \`Missing required field: \${k}\` }, 400);
+    }
+  }
+
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const ymd = nowIso.slice(0, 10).replace(/-/g, "");
+  const countRow = await env.TICKETS_DB.prepare("SELECT COUNT(*) AS cnt FROM tickets WHERE ticket_number LIKE ?").bind(\`TKT-\${ymd}-%\`).first();
+  const seq = String((countRow?.cnt || 0) + 1).padStart(4, "0");
+  const ticketNumber = \`TKT-\${ymd}-\${seq}\`;
+
+  const priority = String(body.priority || "2 normal");
+  const slaHours = priority.startsWith("4") ? 4 : priority.startsWith("3") ? 24 : priority.startsWith("1") ? 120 : 48;
+  const slaDueAt = new Date(now.getTime() + slaHours * 3600 * 1000).toISOString();
+
+  const email = String(body.contact_email).trim().toLowerCase();
+  const firstName = String(body.first_name).trim();
+  const lastName = String(body.last_name).trim();
+  const orgName = String(body.organization_name).trim();
+  const orgTitle = String(body.organization_title).trim();
+  const orgDept = String(body.organization_department || "").trim();
+  const phone = String(body.phone).trim();
+  const website = String(body.website || "").trim();
+  const ticketType = String(body.ticket_type || "AI Workflow Evaluation").trim();
+  const queueGroup = String(body.queue_group || "AI Architecture & Workflows").trim();
+  const subject = String(body.subject).trim();
+  const issueText = String(body.issue_text).trim();
+  const tags = String(body.tags || "").trim();
+
+  await env.TICKETS_DB.prepare(
+    \`INSERT INTO contacts (email, first_name, last_name, organization_name, organization_title, organization_department, phone, website, labels, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Aspen-AI-Tickets', '', ?, ?)
+     ON CONFLICT(email) DO UPDATE SET
+       first_name = excluded.first_name,
+       last_name = excluded.last_name,
+       organization_name = excluded.organization_name,
+       organization_title = excluded.organization_title,
+       organization_department = excluded.organization_department,
+       phone = excluded.phone,
+       website = excluded.website,
+       updated_at = excluded.updated_at\`
+  ).bind(email, firstName, lastName, orgName, orgTitle, orgDept, phone, website, nowIso, nowIso).run();
+
+  await env.TICKETS_DB.prepare(
+    \`INSERT INTO tickets (ticket_number, contact_email, first_name, last_name, organization_name, organization_title, organization_department, phone, website, ticket_type, priority, queue_group, state, subject, issue_text, tags, evaluation_decision, evaluation_reason, draft_email_subject, draft_email_body, sla_due_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, 'PENDING', '', '', '', ?, ?, ?)\`
+  ).bind(ticketNumber, email, firstName, lastName, orgName, orgTitle, orgDept, phone, website, ticketType, priority, queueGroup, subject, issueText, tags, slaDueAt, nowIso, nowIso).run();
+
+  await env.TICKETS_DB.prepare(
+    \`INSERT INTO ticket_articles (ticket_number, author_type, author_name, is_internal, subject, body, created_at)
+     VALUES (?, 'customer', ?, 0, ?, ?, ?)\`
+  ).bind(ticketNumber, \`\${firstName} \${lastName}\`, subject, issueText, nowIso).run();
+
+  if (body.attachment && body.attachment.dataB64 && body.attachment.filename) {
+    const att = body.attachment;
+    const res = await env.TICKETS_DB.prepare(
+      \`INSERT INTO ticket_attachments (ticket_number, filename, content_type, size_bytes, chunk_count, created_at)
+       VALUES (?, ?, ?, ?, 1, ?)\`
+    ).bind(ticketNumber, String(att.filename), String(att.contentType || "application/octet-stream"), Number(att.sizeBytes || 0), nowIso).run();
+    const attId = res?.meta?.last_row_id;
+    if (attId) {
+      await env.TICKETS_DB.prepare(
+        \`INSERT INTO ticket_attachment_chunks (attachment_id, chunk_index, data_b64) VALUES (?, 0, ?)\`
+      ).bind(attId, String(att.dataB64)).run();
+    }
+  }
+
+  return jsonResponse({ ok: true, ticket_number: ticketNumber, state: "open", sla_due_at: slaDueAt }, 201);
+}
+
 const handler = {
   async fetch(request, env) {
     const method = request.method.toUpperCase();
@@ -791,6 +927,10 @@ const handler = {
 
     if (path === "/api/contact") {
       return handleContactRequest(request, env, method);
+    }
+
+    if (path === "/api/tickets") {
+      return handleTicketsRequest(request, env, method);
     }
 
     if (path === "/api/diy-pack.zip") {
@@ -836,6 +976,13 @@ const handler = {
 
     if (path === "/js/academy.js") {
       return new Response(method === "HEAD" ? null : ACADEMY_JS, {
+        status: 200,
+        headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=300" },
+      });
+    }
+
+    if (path === "/js/tickets.js") {
+      return new Response(method === "HEAD" ? null : TICKETS_JS, {
         status: 200,
         headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=300" },
       });

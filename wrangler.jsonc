@@ -13,6 +13,13 @@
       "destination_address": "david.scott.stokes@gmail.com"
     }
   ],
+  "d1_databases": [
+    {
+      "binding": "TICKETS_DB",
+      "database_name": "aspenai-tickets-db",
+      "database_id": "c3fe427b-4a32-4cf8-a6be-3aaf3f7ad182"
+    }
+  ],
   "observability": {
     "enabled": true,
     "logs": {

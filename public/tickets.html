@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Request Tickets | Aspen AI</title>
+<meta name="description" content="Submit and track Aspen AI client requests, AI workflow specifications, and support tickets." />
+<link rel="canonical" href="https://aspenai.com.au/tickets" />
+<link rel="icon" type="image/png" sizes="120x120" href="/logo.png" />
+<link rel="apple-touch-icon" href="/logo.png" />
+<link rel="stylesheet" href="/css/theme.css" />
+<style>
+  .tkt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .tkt-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .tkt-field label { font-weight: 600; font-size: 0.9rem; color: #0F2A36; }
+  .tkt-field input, .tkt-field select, .tkt-field textarea {
+    width: 100%; box-sizing: border-box; padding: 10px 12px;
+    border: 1px solid #CBD5E1; border-radius: 8px; font-family: inherit; font-size: 0.95rem;
+    background: #FFFFFF; color: #0F172A;
+  }
+  .tkt-field textarea#tkt-issue { min-height: 220px; resize: vertical; line-height: 1.5; }
+  .tkt-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; }
+  .tkt-badge--open { background: #E0F2FE; color: #0369A1; }
+  .tkt-badge--pending_review { background: #FEF3C7; color: #B45309; }
+  .tkt-badge--fulfilled, .tkt-badge--closed { background: #DCFCE7; color: #15803D; }
+  .tkt-badge--declined { background: #FEE2E2; color: #B91C1C; }
+  .tkt-item { border: 1px solid #E2E8F0; border-radius: 10px; padding: 14px; margin-bottom: 12px; background: #F8FAFC; }
+  .tkt-articles { margin-top: 10px; padding-top: 10px; border-top: 1px solid #E2E8F0; }
+  .tkt-article { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 0.9rem; }
+  .tkt-article--internal { border-left: 4px solid #D97706; background: #FFFBEB; }
+  .tkt-muted { color: #64748B; font-size: 0.88rem; }
+  .tkt-status-msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 0.92rem; }
+  .tkt-status-msg.is-ok { background: #DCFCE7; color: #166534; }
+  .tkt-status-msg.is-err { background: #FEE2E2; color: #991B1B; }
+</style>
+</head>
+<body>
+<header class="ai_academy-navbar">
+  <a class="ai_academy-navbar__brand" href="/">
+    <img class="ai_academy-navbar__logo" src="/logo.png" alt="Aspen AI Logo" width="40" height="40" />
+    <span>Aspen AI</span>
+  </a>
+  <nav class="ai_academy-navbar__nav" aria-label="Primary">
+    <a class="ai_academy-navbar__link" href="/">Home</a>
+    <a class="ai_academy-navbar__link" href="/consulting">Consulting</a>
+    <a class="ai_academy-navbar__link" href="/academy">Academy</a>
+    <a class="ai_academy-navbar__link is-active" href="/tickets" aria-current="page">Request Tickets</a>
+    <a class="ai_academy-navbar__link" href="/privacy">Privacy Policy</a>
+    <a class="ai_academy-navbar__link" href="/terms">Terms of Service</a>
+  </nav>
+</header>
+
+<main class="ai_academy-container">
+  <div class="ai_academy-page-header">
+    <div>
+      <h1 class="ai_academy-page-title">Aspen AI Request Tickets</h1>
+      <p class="ai_academy-page-subtitle">Submit detailed AI workflow, automation, advisory, or Academy requests for evaluation and recommendation.</p>
+    </div>
+  </div>
+
+  <!-- Open Sign-In & Prefill Card (Reused from Academy with open access) -->
+  <section class="ai_academy-card ai_academy-card--accent-top" style="margin-bottom: 20px;">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+      <div>
+        <h2 style="margin:0 0 4px 0;">Sign In to Prefill &amp; Track Your Tickets</h2>
+        <p id="tkt-auth-status" class="tkt-muted" style="margin:0;">Open access: sign in with any Google account or email link to prefill your details and view your ticket history.</p>
+      </div>
+      <div id="tkt-auth-actions" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <button id="tkt-google-signin" type="button" class="ai_academy-btn ai_academy-btn--primary">Sign in with Google</button>
+        <button id="tkt-signout" type="button" class="ai_academy-btn" style="display:none;">Sign out</button>
+      </div>
+    </div>
+    <div id="tkt-email-link-box" style="margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <input id="tkt-magic-email" type="email" placeholder="Or enter work email for a sign-in link..." style="padding:8px 12px; border:1px solid #CBD5E1; border-radius:8px; min-width:260px;" />
+      <button id="tkt-send-link" type="button" class="ai_academy-btn">Send Sign-In Link</button>
+      <span id="tkt-auth-msg" class="tkt-muted"></span>
+    </div>
+  </section>
+
+  <!-- New Request Ticket Form -->
+  <section class="ai_academy-card" style="margin-bottom: 24px;">
+    <h2 style="margin-top:0;">Submit a New Request Ticket</h2>
+    <form id="tkt-form">
+      <div class="tkt-grid">
+        <div class="tkt-field">
+          <label for="tkt-first-name">First Name *</label>
+          <input id="tkt-first-name" required placeholder="e.g. Sarah" />
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-last-name">Last Name *</label>
+          <input id="tkt-last-name" required placeholder="e.g. Chen" />
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-email">Email *</label>
+          <input id="tkt-email" type="email" required placeholder="you@company.com.au" />
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-phone">Phone *</label>
+          <input id="tkt-phone" required placeholder="+61 400 000 000" />
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-org">Organization *</label>
+          <input id="tkt-org" required placeholder="Company / Practice Name" />
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-title">Role / Title *</label>
+          <input id="tkt-title" required placeholder="e.g. Operations Director" />
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-dept">Department</label>
+          <input id="tkt-dept" placeholder="e.g. Finance, Operations, L&amp;D" />
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-website">Website</label>
+          <input id="tkt-website" placeholder="https://example.com.au" />
+        </div>
+      </div>
+
+      <div class="tkt-grid">
+        <div class="tkt-field">
+          <label for="tkt-type">Request Type *</label>
+          <select id="tkt-type" required>
+            <option value="AI Workflow Evaluation">AI Workflow Evaluation &amp; Recommendation</option>
+            <option value="Feature Request">Feature / Skill Request</option>
+            <option value="Academy & Cohort Support">Academy &amp; Cohort Support</option>
+            <option value="Consulting / SOW Inquiry">Consulting / SOW Inquiry</option>
+            <option value="Bug / Technical Issue">Bug / Technical Issue</option>
+          </select>
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-priority">Priority *</label>
+          <select id="tkt-priority" required>
+            <option value="2 normal" selected>2 — Normal (48h SLA)</option>
+            <option value="1 low">1 — Low (5d SLA)</option>
+            <option value="3 high">3 — High (24h SLA)</option>
+            <option value="4 urgent">4 — Urgent (4h SLA)</option>
+          </select>
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-queue">Queue / Group</label>
+          <select id="tkt-queue">
+            <option value="AI Architecture & Workflows">AI Architecture &amp; Workflows</option>
+            <option value="Aspen AI Academy">Aspen AI Academy</option>
+            <option value="Workspace & CRM Automation">Workspace &amp; CRM Automation</option>
+            <option value="Security & Governance">Security &amp; Governance</option>
+          </select>
+        </div>
+        <div class="tkt-field">
+          <label for="tkt-tags">Tags (comma-separated)</label>
+          <input id="tkt-tags" placeholder="e.g. gmail, sheets, roi, hybrid" />
+        </div>
+      </div>
+
+      <div class="tkt-field">
+        <label for="tkt-subject">Subject / Request Summary *</label>
+        <input id="tkt-subject" required placeholder="Short headline of what you need evaluated or built" />
+      </div>
+
+      <div class="tkt-field">
+        <label for="tkt-issue">Full Request Specification &amp; Context *</label>
+        <textarea id="tkt-issue" required placeholder="Describe your current workflow, pain points, systems involved (Google Workspace, Excel, CRM, Cloudflare, etc.), desired outcomes, constraints, and any deadlines in full detail..."></textarea>
+      </div>
+
+      <div class="tkt-field">
+        <label for="tkt-file">Optional Attachment (PDF, DOCX, XLSX, PNG, TXT — max 1 MB)</label>
+        <input id="tkt-file" type="file" />
+      </div>
+
+      <button id="tkt-submit-btn" type="submit" class="ai_academy-btn ai_academy-btn--primary">Submit Request Ticket</button>
+      <div id="tkt-submit-msg"></div>
+    </form>
+  </section>
+
+  <!-- My Tickets / Queue View -->
+  <section id="tkt-list-section" class="ai_academy-card" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <h2 id="tkt-list-heading" style="margin:0;">Your Request Tickets</h2>
+      <button id="tkt-refresh-btn" type="button" class="ai_academy-btn">Refresh</button>
+    </div>
+    <div id="tkt-list-container" class="tkt-muted">Loading tickets...</div>
+  </section>
+</main>
+
+<footer class="ai_academy-footer">
+  <div>&copy; 2026 Aspen AI (Melbourne, Australia). All rights reserved.</div>
+  <div class="ai_academy-footer__links">
+    <a href="/">Home</a>
+    <a href="/consulting">Consulting</a>
+    <a href="/academy">Academy</a>
+    <a href="/tickets">Request Tickets</a>
+    <a href="/privacy">Privacy Policy</a>
+    <a href="/terms">Terms of Service</a>
+    <a href="mailto:david.scott.stokes@aspenai.com.au">david.scott.stokes@aspenai.com.au</a>
+  </div>
+</footer>
+
+<script type="module" src="/js/tickets.js"></script>
+</body>
+</html>
