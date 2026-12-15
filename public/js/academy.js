@@ -184,6 +184,7 @@ async function loadPortalData(profile) {
   renderSandboxOptions();
   renderFacilitatorWalkthrough();
   renderFacilitator();
+  if (isFacilitator) loadSecurityAudits();
 }
 
 function renderHeaderMeta() {
@@ -1106,6 +1107,83 @@ function wireEvents() {
       toggleDomainSetting(target.dataset.domain, "diy_zip_enabled", target.checked, target);
     }
   });
+  $("btn-run-security-audit")?.addEventListener("click", runSecurityAudit);
+  $("btn-refresh-security-audits")?.addEventListener("click", loadSecurityAudits);
+}
+
+async function loadSecurityAudits() {
+  const box = $("sec-audit-results");
+  if (!box || !STATE.isFacilitator || !auth.currentUser) return;
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch("/api/security-audits", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to load security audits");
+    const audits = data.audits || [];
+    if (!audits.length) {
+      box.innerHTML = `<p class="ai_academy-card__meta">No saved security audits in D1 yet.</p>`;
+      return;
+    }
+    const latest = audits[0];
+    let findings = [];
+    try { findings = JSON.parse(latest.auto_findings_json || "[]"); } catch {}
+    box.innerHTML = `
+      <div style="margin-bottom:10px;">
+        <strong>Latest Audit:</strong> ${escapeHtml(latest.audit_id)} &mdash; ${escapeHtml(latest.client_name)} (${escapeHtml(latest.target_url)})
+        &middot; <span class="ai_academy-badge ${latest.summary_issues_count > 0 ? "ai_academy-badge--warn" : "ai_academy-badge--success"}">${escapeHtml(String(latest.summary_issues_count))} issues</span>
+        &middot; <span class="ai_academy-card__meta">${escapeHtml(latest.created_at)}</span>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="academy-table">
+          <thead><tr><th>Domain</th><th>Check</th><th>Status</th><th>Observation</th></tr></thead>
+          <tbody>
+            ${findings.map((f) => `<tr>
+              <td>${escapeHtml(f.domain_id)} ${escapeHtml(f.domain)}</td>
+              <td>${escapeHtml(f.check)}</td>
+              <td><span class="ai_academy-badge ${f.status === "CONTROL_OBSERVED" ? "ai_academy-badge--success" : "ai_academy-badge--warn"}">${escapeHtml(f.status)}</span></td>
+              <td>${escapeHtml(f.observation)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="ai_academy-card__meta" style="margin-top:8px;">Saved audits in D1: ${audits.map((a) => escapeHtml(a.audit_id)).join(", ")}</div>
+    `;
+  } catch (err) {
+    box.innerHTML = `<div class="academy-alert academy-alert--error" style="display:block;">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+async function runSecurityAudit() {
+  const btn = $("btn-run-security-audit");
+  const statusEl = $("sec-audit-status");
+  if (!btn || !STATE.isFacilitator || !auth.currentUser) return;
+  btn.disabled = true;
+  if (statusEl) statusEl.textContent = "Running passive checks and saving to D1...";
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch("/api/security-audits", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        client_name: ($("sec-client-name")?.value || "Aspen AI (Self-Audit)").trim(),
+        target_url: ($("sec-target-url")?.value || "https://aspenai.com.au/").trim(),
+        scope_notes: ($("sec-scope-notes")?.value || "").trim(),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Security check failed");
+    if (statusEl) statusEl.textContent = `Saved ${data.audit_id} (${data.summary_issues_count} issues).`;
+    await loadSecurityAudits();
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Error: ${err.message}`;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 wireEvents();

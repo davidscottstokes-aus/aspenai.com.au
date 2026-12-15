@@ -538,10 +538,15 @@ const ROBOTS = "User-agent: *\\nAllow: /\\n";
 const HTML_HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
   "Cache-Control": "public, max-age=300",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com;",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "X-Frame-Options": "SAMEORIGIN",
 };
+
+const SECURITY_TXT = "Contact: mailto:david.scott.stokes@aspenai.com.au\\nExpires: 2027-12-31T23:59:59Z\\nPreferred-Languages: en\\nCanonical: https://aspenai.com.au/.well-known/security.txt\\n";
 
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
@@ -918,6 +923,168 @@ async function handleTicketsRequest(request, env, method) {
   return jsonResponse({ ok: true, ticket_number: ticketNumber, state: "open", sla_due_at: slaDueAt }, 201);
 }
 
+async function requireFacilitator(request) {
+  const authHeader = request.headers.get("Authorization") || "";
+  const idToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!idToken) return { error: jsonResponse({ error: "Authentication required." }, 401) };
+
+  let email = "";
+  try {
+    email = (await verifyFirebaseToken(idToken)).toLowerCase();
+  } catch (err) {
+    return { error: jsonResponse({ error: \`Invalid authentication token: \${err.message}\` }, 401) };
+  }
+
+  const fsUrl = \`https://firestore.googleapis.com/v1/projects/\${FIREBASE_PROJECT_ID}/databases/(default)/documents/enrollment_emails/\${encodeURIComponent(email)}\`;
+  const fsRes = await fetch(fsUrl, { headers: { Authorization: \`Bearer \${idToken}\` } });
+  if (!fsRes.ok) return { error: jsonResponse({ error: "Facilitator role required." }, 403) };
+  const profileDoc = await fsRes.json();
+  const fields = profileDoc?.fields || {};
+  const roles = (fields.roles?.arrayValue?.values || []).map((v) => v.stringValue);
+  if (!roles.includes("FACILITATOR") && !roles.includes("ADMIN")) {
+    return { error: jsonResponse({ error: "Facilitator-only endpoint." }, 403) };
+  }
+  const name = fields.full_name?.stringValue || email;
+  return { email, name };
+}
+
+async function runPassiveSecurityChecks(targetUrl) {
+  let parsed;
+  try {
+    parsed = new URL(targetUrl.startsWith("http") ? targetUrl : \`https://\${targetUrl}\`);
+  } catch {
+    throw new Error("Invalid target URL");
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error("Only http/https URLs are supported");
+  }
+
+  const res = await fetch(parsed.toString(), { redirect: "follow" });
+  const h = res.headers;
+  const htmlSample = (await res.text()).slice(0, 200000);
+  const findings = [];
+
+  const add = (id, domain_id, domain, check, ok, obs, rec) => {
+    findings.push({
+      id,
+      domain_id,
+      domain,
+      check,
+      status: ok ? "CONTROL_OBSERVED" : "ISSUE_DETECTED",
+      observation: obs,
+      recommendation: rec,
+    });
+  };
+
+  add("http-status", "06", "Runtime Security", "HTTPS Endpoint Response", res.ok && parsed.protocol === "https:", \`HTTP \${res.status} returned for \${parsed.toString()}\`, "Confirm auth/rate-limiting rules on all non-public endpoints.");
+  const hsts = h.get("strict-transport-security");
+  add("hdr-hsts", "06", "Runtime Security", "Strict-Transport-Security (HSTS)", Boolean(hsts), hsts ? \`HSTS header observed: \${hsts}\` : "Strict-Transport-Security header missing.", "Verify all subdomains enforce HTTPS.");
+  const csp = h.get("content-security-policy");
+  add("hdr-csp", "03", "LLM APP Security", "Content-Security-Policy (Output / XSS Guardrail)", Boolean(csp), csp ? \`CSP header observed: \${csp.slice(0, 140)}\` : "Content-Security-Policy header missing.", "Re-verify CSP whenever adding new AI/LLM widgets or third-party scripts.");
+  const xcto = h.get("x-content-type-options");
+  add("hdr-xcto", "03", "LLM APP Security", "X-Content-Type-Options (MIME Sniffing Protection)", String(xcto || "").toLowerCase() === "nosniff", xcto ? \`Header observed: \${xcto}\` : "X-Content-Type-Options header missing.", "Ensure file upload/download endpoints also send nosniff.");
+  const xfo = h.get("x-frame-options");
+  add("hdr-frame", "03", "LLM APP Security", "Clickjacking Defense (X-Frame-Options / frame-ancestors)", Boolean(xfo) || /frame-ancestors/i.test(csp || ""), xfo ? \`X-Frame-Options observed: \${xfo}\` : "No X-Frame-Options or frame-ancestors directive observed.", "Verify admin/agent confirmation dialogs cannot be framed by untrusted origins.");
+  const refPol = h.get("referrer-policy");
+  add("hdr-referrer", "01", "Data Security", "Referrer-Policy (URL & Query Parameter Leakage)", Boolean(refPol), refPol ? \`Referrer-Policy observed: \${refPol}\` : "Referrer-Policy header missing.", "Keep sensitive IDs/tokens out of URL query strings regardless of policy.");
+  const permPol = h.get("permissions-policy");
+  add("hdr-permissions", "04", "Agent Security", "Permissions-Policy (Browser Capability Restriction)", Boolean(permPol), permPol ? \`Permissions-Policy observed: \${permPol}\` : "Permissions-Policy header missing.", "Confirm least-privilege browser permissions.");
+  const cors = h.get("access-control-allow-origin");
+  add("hdr-cors", "06", "Runtime Security", "CORS Access-Control-Allow-Origin", cors !== "*", cors === "*" ? "Wildcard CORS (*) exposed." : "No wildcard CORS header exposed on this endpoint.", "Check backend API routes separately for strict origin and Bearer auth enforcement.");
+
+  const secretHit = /(-----BEGIN (RSA |EC |)PRIVATE KEY-----|\\bsk_live_[A-Za-z0-9]{12,}|\\bghp_[A-Za-z0-9]{20,}|\\bAKIA[0-9A-Z]{16}\\b)/.test(htmlSample);
+  add("html-secrets", "06", "Runtime Security", "Client-Side Secret / Key Hygiene (Passive HTML Scan)", !secretHit, secretHit ? "Potential secret pattern detected in HTML sample." : "No obvious high-risk secret key patterns noticed in the fetched HTML sample (first 200 KB).", "External JS bundles, API endpoints, and Git history are not exhaustively inspected by this quick check.");
+
+  const extScripts = /<script[^>]+src=["']https?:\\/\\//i.test(htmlSample);
+  add("supply-sri", "05", "Supply Chain Security", "Third-Party Script Supply Chain & SRI", !extScripts, extScripts ? "External <script src> tag(s) detected in HTML." : "No external third-party <script src> tags observed in the fetched HTML.", "Verify dynamically loaded ES module imports and server-side dependencies separately.");
+
+  let secTxtStatus = 0;
+  try {
+    const secRes = await fetch(\`\${parsed.origin}/.well-known/security.txt\`, { redirect: "manual" });
+    secTxtStatus = secRes.status;
+  } catch {}
+  add("wellknown-security-txt", "06", "Runtime Security", "Vulnerability Disclosure Contact (/.well-known/security.txt)", secTxtStatus === 200, secTxtStatus === 200 ? "/.well-known/security.txt observed (HTTP 200)." : \`/.well-known/security.txt returned HTTP \${secTxtStatus || "error"}.\`, "Ensure security.txt Expires date and Contact email remain current.");
+
+  return { parsedUrl: parsed.toString(), findings };
+}
+
+async function handleSecurityAuditsRequest(request, env, method) {
+  if (!env.TICKETS_DB) {
+    return jsonResponse({ error: "D1 database binding (TICKETS_DB) is not configured." }, 500);
+  }
+  const authResult = await requireFacilitator(request);
+  if (authResult.error) return authResult.error;
+
+  if (method === "GET") {
+    const { results } = await env.TICKETS_DB.prepare(
+      "SELECT audit_id, client_name, target_url, scope_notes, facilitator_email, facilitator_name, auto_findings_json, domain_reviews_json, summary_issues_count, summary_review_count, disclaimer_version, created_at, updated_at FROM security_audits ORDER BY created_at DESC LIMIT 20"
+    ).all();
+    return jsonResponse({ audits: results || [] });
+  }
+
+  if (method !== "POST") {
+    return jsonResponse({ error: "Method Not Allowed" }, 405, { Allow: "GET, POST" });
+  }
+
+  let body = {};
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "Invalid JSON payload." }, 400);
+  }
+
+  const clientName = String(body.client_name || "Aspen AI (Self-Audit)").trim();
+  const targetUrl = String(body.target_url || "https://aspenai.com.au/").trim();
+  const scopeNotes = String(body.scope_notes || "").trim();
+
+  let checkResult;
+  try {
+    checkResult = await runPassiveSecurityChecks(targetUrl);
+  } catch (err) {
+    return jsonResponse({ error: err.message }, 400);
+  }
+
+  const nowIso = new Date().toISOString();
+  const ymd = nowIso.slice(0, 10).replace(/-/g, "");
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const auditId = \`AUD-\${ymd}-\${rand}\`;
+  const issuesCount = checkResult.findings.filter((f) => f.status !== "CONTROL_OBSERVED").length;
+  const domainReviews = [
+    { id: "01", domain: "Data Security", status: "NOT_CHECKED", notes: "", recommendations: "" },
+    { id: "02", domain: "Model Security", status: "NOT_CHECKED", notes: "", recommendations: "" },
+    { id: "03", domain: "LLM APP Security", status: "NOT_CHECKED", notes: "", recommendations: "" },
+    { id: "04", domain: "Agent Security", status: "NOT_CHECKED", notes: "", recommendations: "" },
+    { id: "05", domain: "Supply Chain Security", status: "NOT_CHECKED", notes: "", recommendations: "" },
+    { id: "06", domain: "Runtime Security", status: "NOT_CHECKED", notes: "", recommendations: "" },
+  ];
+
+  await env.TICKETS_DB.prepare(
+    \`INSERT INTO security_audits (audit_id, client_name, target_url, scope_notes, facilitator_email, facilitator_name, auto_findings_json, domain_reviews_json, summary_issues_count, summary_review_count, disclaimer_version, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'v1-non-warranty', ?, ?)\`
+  ).bind(
+    auditId,
+    clientName,
+    checkResult.parsedUrl,
+    scopeNotes,
+    authResult.email,
+    authResult.name,
+    JSON.stringify(checkResult.findings),
+    JSON.stringify(domainReviews),
+    issuesCount,
+    nowIso,
+    nowIso
+  ).run();
+
+  return jsonResponse({
+    ok: true,
+    audit_id: auditId,
+    target_url: checkResult.parsedUrl,
+    summary_issues_count: issuesCount,
+    disclaimer_version: "v1-non-warranty",
+    findings: checkResult.findings,
+  }, 201);
+}
+
 const handler = {
   async fetch(request, env) {
     const method = request.method.toUpperCase();
@@ -931,6 +1098,10 @@ const handler = {
 
     if (path === "/api/tickets") {
       return handleTicketsRequest(request, env, method);
+    }
+
+    if (path === "/api/security-audits") {
+      return handleSecurityAuditsRequest(request, env, method);
     }
 
     if (path === "/api/diy-pack.zip") {
@@ -950,6 +1121,13 @@ const handler = {
       return new Response(method === "HEAD" ? null : ROBOTS, {
         status: 200,
         headers: { "Content-Type": "text/plain; charset=utf-8" },
+      });
+    }
+
+    if (path === "/.well-known/security.txt") {
+      return new Response(method === "HEAD" ? null : SECURITY_TXT, {
+        status: 200,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" },
       });
     }
 

@@ -206,6 +206,39 @@
 </div>
 
 <div id="facilitator-only-panels" style="display:none;">
+<section id="facilitator-security-panel" class="ai_academy-card ai_academy-card--accent-top" style="margin-bottom:20px;">
+<div class="ai_academy-card__header">
+<div>
+<span class="ai_academy-badge ai_academy-badge--warn">Facilitator-Only Internal Tool &middot; Not For Sale</span>
+<h2 class="ai_academy-card__title" style="margin-top:6px;">AI &amp; Web Security Pre-Audit (Non-Warranty Check)</h2>
+<div class="ai_academy-card__meta">Runs 11 passive security &amp; header checks across 6 AI security domains and logs results to <code>aspenai-tickets-db</code> (<code>security_audits</code>).</div>
+</div>
+<button id="btn-refresh-security-audits" type="button" class="ai_academy-btn ai_academy-btn--secondary">Load Saved Audits</button>
+</div>
+<div class="academy-alert" style="display:block;margin-bottom:14px;background:#FFFBEB;border-color:#F59E0B;color:#92400E;">
+<strong>Non-Warranty Disclaimer (<code>v1-non-warranty</code>):</strong> Internal facilitator diagnostic only &mdash; not for resale. Automated passive checks observe point-in-time HTTP headers, TLS/CSP posture, and sample HTML hygiene only; Aspen AI accepts no responsibility or liability for missed vulnerabilities, runtime logic flaws, or third-party dependencies.
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px;">
+<div class="academy-form-group" style="margin:0;">
+<label for="sec-client-name">Client / Target Name</label>
+<input id="sec-client-name" class="ai_academy-input" value="Aspen AI (Self-Audit)" />
+</div>
+<div class="academy-form-group" style="margin:0;">
+<label for="sec-target-url">Target URL</label>
+<input id="sec-target-url" class="ai_academy-input" value="https://aspenai.com.au/" />
+</div>
+<div class="academy-form-group" style="margin:0;">
+<label for="sec-scope-notes">Scope Notes (Optional)</label>
+<input id="sec-scope-notes" class="ai_academy-input" placeholder="e.g. Post-deploy header &amp; CSP verification" />
+</div>
+</div>
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+<button id="btn-run-security-audit" type="button" class="ai_academy-btn ai_academy-btn--primary">Run Security Check &amp; Save to D1</button>
+<span id="sec-audit-status" class="ai_academy-card__meta"></span>
+</div>
+<div id="sec-audit-results"></div>
+</section>
+
 <section id="facilitator-walkthrough-panel" class="ai_academy-card ai_academy-card--accent-top" style="margin-bottom:20px;">
 <div class="ai_academy-card__header">
 <div>
