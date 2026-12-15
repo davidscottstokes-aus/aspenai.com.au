@@ -125,7 +125,7 @@ const workerCode = `/**
  *   /                                         Home
  *   /consulting                               Consultancy Overview (Agentic Google Workspace)
  *   /consulting/roi-governance                AI Executive Assistant ROI & Governance Dashboard
- *   /consulting/principal                     Principal Profile — David Scott Stokes, FCA, PMP
+ *   /consulting/principal                     Principal Profile — David Scott Stokes, qualified as FCA, PMP
  *   /consulting/sample-project                Sample Project — Harbourline Home & Hardware
  *   /consulting/sow                           Master Services Agreement & Statement of Work Library (alias: /sow)
  *   /downloads/ai_executive_assistant_spreadsheets.xlsx  Executive ROI Excel Workbook
@@ -321,7 +321,7 @@ const HOME_BODY = ${JSON.stringify(
 <div class="ai_academy-card__header">
 <div>
 <h2 class="ai_academy-card__title">Executive &amp; Financial Rigor</h2>
-<div class="ai_academy-card__meta">Chartered Accountant (PwC) &amp; PMP</div>
+<div class="ai_academy-card__meta">Qualified as Chartered Accountant (PwC) &amp; PMP</div>
 </div>
 </div>
 <p>Led by David Scott Stokes, every engagement balances technical speed with commercial viability, risk governance, and measurable return on investment.</p>
